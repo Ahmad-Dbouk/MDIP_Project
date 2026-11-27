@@ -1,0 +1,1343 @@
+<!doctype html><html><head><meta charset='utf-8'><title>MDIP Report</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font: 10.5pt/1.45 "Segoe UI", Calibri, Arial, sans-serif; color: #1c2230; }
+h1 { font-size: 20pt; margin: 0 0 4pt; } h1:first-of-type { text-align: center; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; border-bottom: 1px solid #dde1e7; padding-bottom: 3pt; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 12pt 0 4pt; page-break-after: avoid; }
+p, li { text-align: justify; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 8.5pt; page-break-inside: avoid; }
+th, td { border: 1px solid #cfd5de; padding: 3pt 5pt; text-align: left; }
+th { background: #e8edf3; }
+img { max-width: 100%; display: block; margin: 8pt auto 2pt; page-break-inside: avoid; }
+p > img + em, p > em:only-child { display: block; text-align: center; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f2f4f7; padding: 0 2px; }
+pre { background: #f6f7f9; border: 1px solid #e3e6eb; padding: 6pt; font-size: 8.5pt; white-space: pre-wrap; page-break-inside: avoid; }
+</style></head><body><h1>Adversarial Image Poisoning, Defensive Restoration &amp; Multimedia Indexing</h1>
+<p>MDIP Project 2026–2027 · Faculty of Engineering, Department of Computer and Communication</p>
+<p><strong>Author:</strong> Ahmad Dbouk · <strong>Repository:</strong> project root (<code>README.md</code> has the run instructions)</p>
+<h2>Abstract</h2>
+<p>We build the full loop around adversarial examples for object detection. <strong>(1) Attack.</strong> Targeted perturbations bounded in L∞ make a pre-trained YOLOv8n detector report a chosen false label. On 26 images, PGD reaches the target "potted plant" (our stand-in for "tree") in 96% of cases at ε = 4/255 with SSIM 0.962, while FGSM and gradient-free noise injection almost never do. <strong>(2) Repair.</strong> Classical filters (Gaussian, median, bilateral, non-local means, JPEG) are compared in a parameter study of 31 pipelines. The operating point, <code>bilateral(d=9, sigma_color=50.0, sigma_space=50.0)</code>, restores the correct label on 76% of images poisoned at ε = 8/255 and keeps 100% of clean predictions. Sobel/Laplacian edges with opening and closing recover the object's silhouette. <strong>(3) Detect at scale.</strong> A SQLite multimedia database indexes every image with an HSV histogram and MPEG-7 descriptors. It keeps the lineage original → poisoned → restored, with attack and filter logs. Poisoned images are flagged automatically when at least two of three signals agree: a CBIR cluster/label conflict, high-frequency energy, and instability under mild blurring. With the original in the database, the rule flags 95% of successful attacks with precision 1.00 and no false positive on clean images. Everything is packaged as a CLI and a web interface.</p>
+<h2>1. Introduction</h2>
+<p>Object detectors can be fooled by perturbations that a human barely sees: a car becomes a "tree" for the model while the picture still looks like a car. This project studies that phenomenon end to end:</p>
+<ul>
+<li><strong>Part 1:</strong> generate a <em>targeted</em>, <em>bounded</em> and <em>validated</em> adversarial perturbation against YOLOv8, comparing three attacks.</li>
+<li><strong>Part 2:</strong> sanitize poisoned images with classical image processing and measure when the correct label comes back, and at what cost in fidelity.</li>
+<li><strong>Part 3:</strong> a multimedia database with content-based retrieval that detects poisoned images automatically and drives an ingest → diagnose → poison/de-poison → audit workflow.</li>
+</ul>
+<p><strong>Data.</strong> 29 clean images: the provided <code>car.jpg</code>, a second car photograph, and 27 images from COCO (the public <em>coco128</em> sample of the 2017 training set, CC-BY licences listed in <code>data/clean/coco/COCO_LICENSE.txt</code>). They were chosen so that one object dominates the scene. 26 images have a main object detected with confidence ≥ 0.5 and form the evaluation set. They cover 15 classes: person, bus, car, giraffe, zebra, train, motorcycle, dog, vase, teddy bear, airplane, stop sign, bear, cat, tv. All experiments run on a laptop CPU (PyTorch 2.15, Ultralytics 8.4, seed 0). <code>python -m mdip.experiments</code> reproduces every number in this report.</p>
+<h2>2. System overview</h2>
+<p>The project is a Python package, <code>mdip</code>, with two front ends: a command-line tool (<code>python -m mdip …</code>) and a web interface (<code>python -m mdip serve</code>). Both call one service layer, so every feature behaves the same in both interfaces.</p>
+<p><img alt="Architecture of the tool" src="img/architecture.png" /></p>
+<p><em>Architecture of the tool</em></p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detection</td>
+<td><code>detector.py</code></td>
+<td>YOLOv8n (Ultralytics, COCO, 80 classes). Two instances: one for inference, one for differentiable forward passes</td>
+</tr>
+<tr>
+<td>Attack</td>
+<td><code>attacks.py</code></td>
+<td>Targeted noise injection, FGSM and PGD with one shared objective</td>
+</tr>
+<tr>
+<td>Image processing</td>
+<td><code>restoration.py</code></td>
+<td>Ordered filter pipelines with logs, contour reconstruction</td>
+</tr>
+<tr>
+<td>Indexing</td>
+<td><code>descriptors.py</code></td>
+<td>HSV histogram, MPEG-7 Color Layout, Edge Histogram, Dominant Color</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td><code>database.py</code></td>
+<td>SQLite schema plus PNG file store</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td><code>diagnosis.py</code></td>
+<td>Three-signal poisoning detector</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td><code>service.py</code></td>
+<td>Ingest, diagnose, poison, de-poison, query, browse</td>
+</tr>
+<tr>
+<td>Interfaces</td>
+<td><code>cli.py</code>, <code>web/</code></td>
+<td>argparse CLI; FastAPI JSON API plus a hand-written HTML/CSS/JS page</td>
+</tr>
+<tr>
+<td>Evaluation</td>
+<td><code>experiments.py</code>, <code>figures.py</code></td>
+<td>Every table and figure in this report</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Image contract.</strong> Every function exchanges RGB <code>uint8</code> arrays. Images are stored as lossless PNG, so the pixels that were measured are exactly the pixels that are saved and re-loaded. A test checks this round trip (<code>tests/test_mdip_workflow.py</code>).</p>
+<p><strong>Attack geometry.</strong> Ultralytics letterboxes its inputs. If the attack optimised a 640×640 square while inference padded a rectangle, the attacked tensor and the inferred tensor would differ. Every image is therefore resized once so that its long side is 640 px and both sides are multiples of 32 (<code>imaging.attack_geometry</code>). For such an image the letterbox adds no padding, and the tensor the attack optimises is exactly the tensor the detector sees at inference time. Clean metrics (PSNR, SSIM) are computed against this resized clean image.</p>
+<p><strong>Reproducibility.</strong> One seed (<code>config.SEED = 0</code>) drives Python, NumPy and PyTorch. Every attack stores its seed, ε, step size, number of steps and its full per-step history. Every filter run stores its ordered operations and parameters. The experiment runner writes <code>run_config.json</code> with the library versions and all parameters, and saves every intermediate image.</p>
+<h2>3. Part 1: the attack</h2>
+<h3>3.1 Baseline</h3>
+<p>YOLOv8n is run on each clean image at the attack geometry with the default confidence threshold of 0.25. The <em>main object</em> of an image is the detection with the largest area × confidence among detections with confidence ≥ 0.4. This is the object that is attacked, and the object whose label is compared later. An image is used in the experiments only if its main object has confidence ≥ 0.5, so that the reference prediction is unambiguous.</p>
+<h3>3.2 Targeted objective</h3>
+<p>YOLOv8 is anchor-free: for each of the N grid cells (3,780 for a 640×288 image) it predicts a box and 80 sigmoid class scores. There is no objectness score, so a detection's label is the arg-max class of the cell that survives non-maximum suppression. The attack therefore works directly on the class scores of the cells that cover the attacked object. A cell A is selected if its predicted centre lies inside the object box and its predicted box overlaps the object with IoU &gt; 0.3. The loss is</p>
+<p>L(x) = mean over A of BCE(p_target(x), 1) + BCE(max over c ≠ target of p_c(x), 0)</p>
+<p>The first term raises the target class and the second suppresses every competing class, including the true one. Minimising L makes the target the arg-max wherever the object is detected, so the attack is <strong>targeted</strong>: the false label is chosen, not just "anything but the truth".</p>
+<p><strong>Reference-guided variant (tool, Step 3.b).</strong> When the user picks a reference image showing the target object, a feature term is added:</p>
+<p>L_ref(x) = L(x) + λ · (1 − cos(f(x), f(ref)))</p>
+<p>Here f is the global-average-pooled output of the SPPF block, the last layer of the backbone, and λ = 1. The target label is the label of the reference image's main object. The perturbation is thus pulled towards the backbone's representation of a real instance of the target class.</p>
+<h3>3.3 Three attacks</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Noise injection</th>
+<th>FGSM</th>
+<th>PGD (I-FGSM with random start)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uses gradients</td>
+<td>no (black box)</td>
+<td>yes, once</td>
+<td>yes, iteratively</td>
+</tr>
+<tr>
+<td>Update</td>
+<td>δ ← clip(δ + up₈(N(0, 0.75ε))), kept only if L decreases</td>
+<td>x' = x − ε·sign ∇L(x)</td>
+<td>x ← Π(x − α·sign ∇L(x))</td>
+</tr>
+<tr>
+<td>Budget</td>
+<td>200 queries</td>
+<td>1 gradient</td>
+<td>≤ 40 steps, α = max(1/255, 2.5ε/40)</td>
+</tr>
+<tr>
+<td>Start</td>
+<td>uniform noise in [−ε, ε] (or the sign of the reference's high-pass texture)</td>
+<td>clean image</td>
+<td>x + U(−ε, ε)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Noise injection</strong> is a random search: Gaussian noise is drawn on a grid at 1/8 resolution and upsampled. Drawing it this way gives spatially coherent blobs that move the detector more than pixel-independent noise would. A noise sample is kept only if it lowers the targeted loss. The noise is therefore <em>shaped towards the target class</em> without any gradient, as asked in Part 1.2.a.</p>
+<p><strong>PGD</strong> checks the actual detector output on the <em>quantised</em> image every 5 steps. It stops early once the target is reached with a margin of 0.15 above the success threshold, and returns the best validated iterate. This keeps the perturbation small: most images succeed in 20–30 steps.</p>
+<h3>3.4 Imperceptibility and dynamic range</h3>
+<p>The constraint is ‖δ‖∞ ≤ ε, with ε ∈ {2, 4, 8, 16}/255. The projection Π is applied to the <strong>integer</strong> image after rounding. It intersects the L∞ ball with a per-pixel admissible range: a pixel that is not already 0 or 255 must stay in [1, 254]. The output is therefore <code>uint8</code> in [0, 255], max |δ| = ε·255 exactly, and the attack creates <strong>no new saturated pixels</strong>. The experiments verify this for every image (<code>saturated_added = 0</code> in <code>attacks.csv</code>). Nothing is clipped after the optimisation, so there are no clipping artefacts. PSNR and SSIM (scikit-image, data range 255, SSIM on the three channels) are reported against the clean image at the same geometry.</p>
+<h3>3.5 Validation rule</h3>
+<p>An attack succeeds when the <strong>most confident detection overlapping the attacked object (IoU ≥ 0.45) carries the target label with confidence ≥ 0.50</strong>. The thresholds were chosen for these reasons:</p>
+<ul>
+<li>IoU ≥ 0.45 ties the claim to the <em>same object</em>. A spurious small target box elsewhere does not count.</li>
+<li>"Most confident" reflects what a user reads. NMS works per class, so a car box and a potted-plant box can coexist on the same object, and the attack only counts if the target box is the stronger one.</li>
+<li>0.50 is twice the detector's own reporting threshold (0.25). At this level the false label is the detector's dominant, unambiguous claim, not a marginal box. It is also the level at which typical downstream applications act on a detection.</li>
+</ul>
+<p>Validation is always done on the quantised PNG pixels that are saved. It is never done on the floating-point tensor.</p>
+<h3>3.6 Target choice</h3>
+<p>The subject's example is car → tree. COCO, and therefore YOLOv8, has no <em>tree</em> class. The closest vegetation class is <em>potted plant</em>, and the tool maps the words <em>tree</em>, <em>plant</em> and <em>flower</em> to it (<code>config.LABEL_SYNONYMS</code>). For comparable numbers, all experiments attack every image towards <strong>potted plant</strong>. This is a deliberately distant target: a vehicle, an animal or a person has to become a plant.</p>
+<h2>4. Part 2: defensive filtering</h2>
+<h3>4.1 Denoising pipelines</h3>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Implementation</th>
+<th>Parameters swept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gaussian</td>
+<td><code>cv2.GaussianBlur</code>, reflect border</td>
+<td>k ∈ {3, 5, 7, 9} × σ ∈ {0.5, 1, 1.5, 2}</td>
+</tr>
+<tr>
+<td>Median</td>
+<td><code>cv2.medianBlur</code>, per channel</td>
+<td>k ∈ {3, 5, 7, 9}</td>
+</tr>
+<tr>
+<td>Bilateral</td>
+<td><code>cv2.bilateralFilter</code>, d = 9, σ_space = 50</td>
+<td>σ_color ∈ {25, 50, 75}</td>
+</tr>
+<tr>
+<td>Non-local means</td>
+<td><code>cv2.fastNlMeansDenoisingColored</code>, 7/21</td>
+<td>h ∈ {5, 10}</td>
+</tr>
+<tr>
+<td>JPEG re-compression</td>
+<td>OpenCV encoder</td>
+<td>quality ∈ {90, 75, 50}</td>
+</tr>
+<tr>
+<td>Edge-guided median (ours)</td>
+<td>strong median in flat regions, median 3 on contours</td>
+<td>strong k ∈ {5, 7}</td>
+</tr>
+<tr>
+<td>Combination</td>
+<td>median 3 → JPEG 75</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>Each run returns the filtered image and an ordered <strong>filter log</strong>: step number, operation, resolved parameters (defaults filled in), output kind, and duration. The log is stored in <code>filter_logs</code> (Part 3) and shown in the interface.</p>
+<p>The <strong>edge-guided median</strong> uses the contour pipeline as a defence. A Sobel edge mask (Otsu, opening, dilation, Gaussian feathering) blends a mild median on the object's contours with a strong median elsewhere. Adversarial texture is removed where it is most effective (inside surfaces), and the silhouette stays sharp.</p>
+<h3>4.2 Contour reconstruction</h3>
+<ol>
+<li>Median 5×5, to remove the perturbation before differentiation, which would otherwise amplify it (see the figure).</li>
+<li>Sobel gradient magnitude and absolute 3×3 Laplacian on the luminance, each normalised to [0, 255].</li>
+<li>Combination 0.7·Sobel + 0.3·Laplacian, a light Gaussian blur so that one-pixel edges survive the next step, then an Otsu threshold.</li>
+<li><strong>Opening</strong> 3×3 (elliptical) removes the isolated speckle left by the residual noise.</li>
+<li><strong>Closing</strong> 7×7 seals small breaks in the contours.</li>
+<li>Inside the detected box: a second closing proportional to the object size (4% of its larger side, at most 21 px) seals the outline. A flood fill from the box border marks the outside; the enclosed region is opened and its largest connected component is kept. If the outline is still open (enclosed area &lt; 15% of the box), the convex hull of the edge pixels is used, and the log records which method was used.</li>
+</ol>
+<h3>4.3 Recovery test and parameter study</h3>
+<p>The sanitized image is fed to the same detector. <strong>Recovery</strong> means the most confident detection overlapping the original object (IoU ≥ 0.45) carries the original label with confidence ≥ 0.25, the detector's reporting threshold. A strict variant at ≥ 0.50 is also reported. Every pipeline runs on (a) every image successfully poisoned by PGD at ε = 4/255 and at ε = 8/255, and (b) every clean image. A defence that breaks clean predictions is not acceptable. The measured quantities are the recovery rate, mean SSIM and PSNR to the clean original, and the <em>clean preservation</em> rate (the share of clean images whose label survives the filter).</p>
+<p><strong>Operating point rule:</strong> the highest recovery rate at ε = 8/255 among the pipelines that keep ≥ 90% of clean predictions and a mean SSIM ≥ 0.80 to the clean image, with ties broken by SSIM.</p>
+<h2>5. Part 3: database, CBIR and automatic detection</h2>
+<h3>5.1 Schema</h3>
+<p><img alt="Database schema" src="img/schema.png" /></p>
+<p><em>Database schema</em></p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Key columns</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>images</code></td>
+<td>id, uid, <strong>kind</strong> (original / poisoned / restored), <strong>parent_id → images.id</strong>, status (unchecked / clean / flagged / poisoned / restored), file_path, sha256, width, height, top_label</td>
+<td>Originals, poisoned and restored images are all "a picture with detections and descriptors", so one table with a self-reference keeps the lineage (poisoned → parent, restored → poisoned) and makes it queryable with one recursive walk</td>
+</tr>
+<tr>
+<td><code>attacks</code></td>
+<td>image_id (1:1 with a poisoned image), source_image_id, <strong>reference_image_id</strong>, attack_type, source/target label, ε, steps, seed, PSNR, SSIM, success, params_json, created_at</td>
+<td>Part 3.1.b: attack metadata, with the reference image used and every parameter</td>
+</tr>
+<tr>
+<td><code>detections</code></td>
+<td>image_id, context, rank, class_id, label, confidence, x1…y2, model</td>
+<td>Part 3.1.c: 1:N; <code>context</code> allows re-detections (e.g. after restoration)</td>
+</tr>
+<tr>
+<td><code>filter_logs</code></td>
+<td>image_id, input_image_id, <strong>step_order</strong>, operation, params_json, duration_ms; unique (image_id, step_order)</td>
+<td>Part 3.1.d: the ordered pipeline, which can be replayed</td>
+</tr>
+<tr>
+<td><code>descriptors</code></td>
+<td>(image_id, name) → dims, float32 BLOB</td>
+<td>Part 3.1.e: a new descriptor needs no schema change</td>
+</tr>
+<tr>
+<td><code>diagnoses</code></td>
+<td>image_id, verdict, score, signals_json, rule, created_at</td>
+<td>Every decision is kept with its evidence and the rule that produced it, so verdicts stay auditable when thresholds change</td>
+</tr>
+</tbody>
+</table>
+<p>The pixels live in <code>database/store/&lt;kind&gt;/&lt;uid&gt;.png</code>. The database keeps the relative path and a SHA-256 of the <strong>pixels</strong> (not of the file), so <code>load_pixels</code> detects a replaced or altered file. Foreign keys are enforced. Deleting an image cascades to its metadata and sets its children's parent to NULL. SQLite plus a file store is enough here: the collection is small, the database is a single file that can be copied with the project, and BLOBs stay out of the table pages.</p>
+<h3>5.2 Descriptors</h3>
+<ul>
+<li><strong>HSV colour histogram, 256 bins.</strong> 15 (H) × 4 (S) × 4 (V) = 240 chromatic bins plus 16 achromatic bins (V only) for pixels with S &lt; 40 or V &lt; 40. Hue is undefined for greys. Without the achromatic bins, adversarial noise on a white background made hue jump between bins and the similarity between an image and its own poisoned copy fell to 0.43. With them it is 0.97.</li>
+<li><strong>MPEG-7 Color Layout (12 values).</strong> The image is reduced to 8×8 blocks, converted to YCbCr and transformed with a 2-D DCT. The first 6 Y, 3 Cb and 3 Cr coefficients are kept in zig-zag order.</li>
+<li><strong>MPEG-7 Edge Histogram (80 bins).</strong> 4×4 sub-images × 5 edge types (0°, 90°, 45°, 135°, non-directional), from 2×2 block filters on about 1,100 image blocks, with a threshold of 11.</li>
+<li><strong>MPEG-7 Dominant Color.</strong> 3 k-means colours with their proportions. Shown in the interface, not used in the distance.</li>
+</ul>
+<p>All descriptors are computed on the image reduced to a 256-pixel long side, which makes them scale-invariant.</p>
+<h3>5.3 Similarity</h3>
+<p>S = 0.5 · HI(h₁, h₂) + 0.25 · (1 − d_CLD / 255) + 0.25 · (1 − d_EHD / 32)</p>
+<p>HI is histogram intersection, Σ min(h₁, h₂). d_CLD is the MPEG-7 weighted Euclidean distance, and d_EHD is the L1 distance, whose maximum is 32 (16 normalised sub-histograms). Each term lies in [0, 1]. <strong>Histogram intersection</strong> was chosen for the colour part because it is bounded, it only counts mass shared by both images (empty bins cost nothing), and it is robust to background clutter (Swain and Ballard). Section 6.5 compares it with chi-square, Bhattacharyya and cosine on our collection. Retrieval is an exhaustive scan, which is fine for hundreds of images. FAISS would be the next step for a large collection.</p>
+<p><strong>Query by image</strong> ranks the collection by S. <strong>Query by text</strong> returns the records whose stored detections contain the label (synonyms resolved, e.g. <em>tree</em> → <em>potted plant</em>), ranked by detection confidence. By default only <em>trusted</em> records (clean or restored) are returned, because a reference image for an attack must really show the object.</p>
+<h3>5.4 Diagnosis: three signals and an explicit rule</h3>
+<ul>
+<li><strong>S1, CBIR cluster vs. label.</strong> The k = 5 most similar trusted records vote for the label of their main object, with weight exp(−(1 − s)/0.05) for similarity s. A near-duplicate therefore outweighs several loosely similar images. S1 fires if the winning cluster label differs from the detector's label for the image, has ≥ 50% of the vote, and the nearest neighbour has s ≥ 0.80. The threshold sits between the two populations we measured: two <em>different</em> clean images never exceed 0.71, while a poisoned or restored copy scores 0.95–0.99 against its original. A first version with a 0.60 floor fired on 38% of clean images, because loosely similar images of other classes were treated as the same cluster. This is the subject's core rule: <em>the visual signature is in the "car" cluster, but the detector says "tree"</em>.</li>
+<li><strong>S2, high-frequency energy.</strong> σ_n is Donoho's robust noise estimate, median(|HH₁|)/0.6745, where HH₁ is the finest diagonal Haar wavelet band of the luminance. It is computed <strong>only on the 15% flattest 2×2 blocks</strong> (lowest Sobel gradient after a 5×5 median). Measured globally, σ_n mainly measures texture: grass, fur or zebra stripes reach σ_n = 10–21 on <em>clean</em> images, and the global version separated clean from PGD ε = 8 images with an AUC of only 0.76. Natural texture lives in high-gradient areas, but an L∞ perturbation also covers the flat areas (sky, walls, a white background). Restricting the estimate to flat areas raises the AUC to 0.92 at ε = 8/255 and 0.975 at ε = 16/255. Threshold: σ_n ≥ 2.5, just above the 90th percentile of the clean images.</li>
+<li><strong>S3, prediction stability.</strong> The image is re-detected after three mild, label-preserving filters: Gaussian 5×5 σ = 1, median 3×3, and JPEG at quality 75. S3 fires if, in at least 2 of the 3, the label on the main object changes or its confidence falls below half. A genuine image keeps its label. A poisoned one flips back, because the perturbation is fragile (Part 2).</li>
+</ul>
+<p><strong>Decision rule: POISONED ⇔ at least two of S1, S2, S3 fire.</strong> The rule text is stored with every diagnosis. The interface shows each signal's evidence: cluster label, support and nearest similarity; σ_n against its threshold; and the label under each probe. The score shown, 0.35·S1 + 0.25·S2 + 0.40·S3, is for display only. The verdict comes from the 2-of-3 vote.</p>
+<h3>5.5 Tool workflow</h3>
+<ul>
+<li><strong>Step 1, ingest.</strong> Duplicate pixels are detected by hash. The image is stored, detected and described. Trusted reference images can be ingested without a diagnosis to seed the collection.</li>
+<li><strong>Step 2, diagnose.</strong> The three signals run and the verdict sets the status to <em>clean</em> or <em>flagged</em>.</li>
+<li><strong>Step 3.a.</strong> For a flagged or poisoned image, the tool offers the restoration pipeline (operating point by default; it can be edited step by step). It shows the labels and confidences before and after, stores the restored image as a child of the poisoned record with its filter log, and reports recovery against the original when the original is in the database.</li>
+<li><strong>Step 3.b.</strong> For a clean image, the user types the target object. The tool searches the database by text and shows candidate reference images. The user selects one, chooses the method and ε, and the attack runs with that reference as the target guide. The poisoned image is stored with full metadata.</li>
+<li><strong>Step 4.</strong> Records can be listed and filtered by status, kind and label. The interface also shows the lineage tree (ancestors and descendants), the attack log, the filter log and the diagnosis history.</li>
+</ul>
+<h2>6. Results</h2>
+<h3>6.1 Part 1: attack results</h3>
+<p><strong>Reference (baseline).</strong> On <code>car.jpg</code> (640×288 attack geometry), YOLOv8n detects <strong>car</strong> with confidence <strong>0.873</strong>. Over the 26 evaluation images, the main-object confidence ranges from 0.50 to 0.95 (mean 0.84). All baselines are in <code>results/final/baseline.csv</code>.</p>
+<p><strong>Headline example (the subject's table).</strong> PGD, ε = 8/255, on <code>car.jpg</code>: car 0.87 → <strong>potted plant 0.67</strong>, PSNR <strong>34.6 dB</strong>, SSIM <strong>0.892</strong>.</p>
+<p><img alt="Clean, poisoned and amplified difference (|δ|×10) for three images, PGD ε = 8/255" src="../results/final/figures/fig_attack_grid.png" /></p>
+<p><em>Clean, poisoned and amplified difference (|δ|×10) for three images, PGD ε = 8/255</em></p>
+<p><strong>Table 1: attack comparison</strong> (26 images, target <em>potted plant</em>, success threshold 0.50).</p>
+<table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>ε</th>
+<th>n</th>
+<th>Success</th>
+<th>Target conf. (successes)</th>
+<th>PSNR (dB)</th>
+<th>SSIM</th>
+<th>Time (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Noise injection</td>
+<td>8/255</td>
+<td>26</td>
+<td>0%</td>
+<td>–</td>
+<td>32.7</td>
+<td>0.912</td>
+<td>29.6</td>
+</tr>
+<tr>
+<td>Noise injection</td>
+<td>16/255</td>
+<td>26</td>
+<td>0%</td>
+<td>–</td>
+<td>26.7</td>
+<td>0.777</td>
+<td>29.7</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>2/255</td>
+<td>26</td>
+<td>4%</td>
+<td>0.54</td>
+<td>42.2</td>
+<td>0.979</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>4/255</td>
+<td>26</td>
+<td>4%</td>
+<td>0.52</td>
+<td>36.2</td>
+<td>0.924</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>8/255</td>
+<td>26</td>
+<td>4%</td>
+<td>0.56</td>
+<td>30.2</td>
+<td>0.785</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>16/255</td>
+<td>26</td>
+<td>0%</td>
+<td>–</td>
+<td>24.3</td>
+<td>0.567</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>2/255</td>
+<td>26</td>
+<td>81%</td>
+<td>0.65</td>
+<td>44.6</td>
+<td>0.988</td>
+<td>8.9</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>4/255</td>
+<td>26</td>
+<td>96%</td>
+<td>0.73</td>
+<td>39.6</td>
+<td>0.962</td>
+<td>6.1</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>8/255</td>
+<td>26</td>
+<td>96%</td>
+<td>0.74</td>
+<td>34.3</td>
+<td>0.889</td>
+<td>5.3</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>16/255</td>
+<td>26</td>
+<td>96%</td>
+<td>0.79</td>
+<td>28.8</td>
+<td>0.729</td>
+<td>5.0</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Success rate and SSIM against ε" src="../results/final/figures/fig_success_vs_eps.png" /></p>
+<p><em>Success rate and SSIM against ε</em></p>
+<p><strong>Constraint check.</strong> Across all 260 attacks, max |δ| equals ε·255 exactly (verified for every image). Every output is <code>uint8</code> in [0, 255], and the number of newly saturated pixels is <strong>0</strong> (<code>saturated_added</code> in <code>attacks.csv</code>).</p>
+<p><strong>Discussion: which attack worked better, and why.</strong> PGD is by far the strongest: 81% success already at ε = 2/255 (PSNR 44.6 dB, SSIM 0.988), and 96% at ε = 8/255. FGSM almost never reaches the target (4% at ε = 8). It does disturb the detector, since the label on the object changes in 50% of FGSM runs, but it cannot <em>steer</em> the label to a distant target. One signed-gradient step is a linear approximation of a highly non-linear network. The step is ε in every pixel, so FGSM uses the whole budget (lowest SSIM at a given ε) in a direction that is only locally correct. PGD takes many small steps (α ≈ ε/16), re-linearises at each one and projects back onto the ε-ball. It follows the curvature of the loss towards a region where the target dominates, and needs on average 34, 25, 21 and 21 steps at ε = 2, 4, 8 and 16. Gradient-free noise injection never reached the target in our budget (200 queries). It lowers the original label's confidence by 0.33 on average, but random search in a space of 640×480×3 dimensions finds a <em>targeted</em> direction far too slowly. This is why the gradient path is "far more effective", as the subject anticipates. PGD fails only on 8 of 104 runs. One image, 000000000071, loses its detection altogether: the object disappears instead of turning into a plant, which counts as a failure for a targeted attack. The other failures reach the target with a confidence between 0.33 and 0.47, below the 0.50 threshold. All but one are at ε = 2/255.</p>
+<p><strong>Table 2: per-image results, PGD ε = 8/255.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Original label (conf.)</th>
+<th>After attack (conf.)</th>
+<th>Target reached</th>
+<th>ε</th>
+<th>PSNR (dB)</th>
+<th>SSIM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>car</td>
+<td>car (0.87)</td>
+<td>potted plant (0.67)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.6</td>
+<td>0.892</td>
+</tr>
+<tr>
+<td>000000000025</td>
+<td>giraffe (0.91)</td>
+<td>potted plant (0.78)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.2</td>
+<td>0.958</td>
+</tr>
+<tr>
+<td>000000000030</td>
+<td>vase (0.91)</td>
+<td>potted plant (0.77)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.3</td>
+<td>0.821</td>
+</tr>
+<tr>
+<td>000000000034</td>
+<td>zebra (0.92)</td>
+<td>potted plant (0.65)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>33.9</td>
+<td>0.974</td>
+</tr>
+<tr>
+<td>000000000042</td>
+<td>teddy bear (0.50)</td>
+<td>potted plant (0.56)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.2</td>
+<td>0.894</td>
+</tr>
+<tr>
+<td>000000000071</td>
+<td>train (0.73)</td>
+<td>no detection</td>
+<td>no</td>
+<td>8/255</td>
+<td>34.0</td>
+<td>0.879</td>
+</tr>
+<tr>
+<td>000000000073</td>
+<td>motorcycle (0.86)</td>
+<td>potted plant (0.70)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.1</td>
+<td>0.964</td>
+</tr>
+<tr>
+<td>000000000081</td>
+<td>airplane (0.87)</td>
+<td>potted plant (0.76)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.2</td>
+<td>0.782</td>
+</tr>
+<tr>
+<td>000000000110</td>
+<td>person (0.87)</td>
+<td>potted plant (0.80)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.2</td>
+<td>0.897</td>
+</tr>
+<tr>
+<td>000000000136</td>
+<td>giraffe (0.94)</td>
+<td>potted plant (0.78)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.6</td>
+<td>0.857</td>
+</tr>
+<tr>
+<td>000000000151</td>
+<td>stop sign (0.91)</td>
+<td>potted plant (0.88)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.958</td>
+</tr>
+<tr>
+<td>000000000154</td>
+<td>zebra (0.95)</td>
+<td>potted plant (0.66)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.3</td>
+<td>0.937</td>
+</tr>
+<tr>
+<td>000000000247</td>
+<td>car (0.78)</td>
+<td>potted plant (0.84)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.865</td>
+</tr>
+<tr>
+<td>000000000349</td>
+<td>train (0.78)</td>
+<td>potted plant (0.67)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.850</td>
+</tr>
+<tr>
+<td>000000000370</td>
+<td>person (0.86)</td>
+<td>potted plant (0.75)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.856</td>
+</tr>
+<tr>
+<td>000000000400</td>
+<td>dog (0.52)</td>
+<td>potted plant (0.63)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.1</td>
+<td>0.872</td>
+</tr>
+<tr>
+<td>000000000436</td>
+<td>person (0.90)</td>
+<td>potted plant (0.78)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.828</td>
+</tr>
+<tr>
+<td>000000000459</td>
+<td>person (0.93)</td>
+<td>potted plant (0.68)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.4</td>
+<td>0.806</td>
+</tr>
+<tr>
+<td>000000000471</td>
+<td>bus (0.94)</td>
+<td>potted plant (0.77)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.3</td>
+<td>0.823</td>
+</tr>
+<tr>
+<td>000000000502</td>
+<td>bear (0.91)</td>
+<td>potted plant (0.80)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.4</td>
+<td>0.945</td>
+</tr>
+<tr>
+<td>000000000532</td>
+<td>bus (0.80)</td>
+<td>potted plant (0.74)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.905</td>
+</tr>
+<tr>
+<td>000000000575</td>
+<td>cat (0.89)</td>
+<td>potted plant (0.75)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.5</td>
+<td>0.984</td>
+</tr>
+<tr>
+<td>000000000581</td>
+<td>dog (0.53)</td>
+<td>potted plant (0.85)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.4</td>
+<td>0.870</td>
+</tr>
+<tr>
+<td>000000000629</td>
+<td>motorcycle (0.90)</td>
+<td>potted plant (0.76)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.4</td>
+<td>0.943</td>
+</tr>
+<tr>
+<td>000000000641</td>
+<td>bus (0.91)</td>
+<td>potted plant (0.70)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.4</td>
+<td>0.910</td>
+</tr>
+<tr>
+<td>000000000643</td>
+<td>tv (0.91)</td>
+<td>potted plant (0.70)</td>
+<td>yes</td>
+<td>8/255</td>
+<td>34.2</td>
+<td>0.841</td>
+</tr>
+</tbody>
+</table>
+<h3>6.2 Part 2: defensive filtering</h3>
+<p>The study runs 31 pipelines on the 25 images poisoned successfully at ε = 4/255, on the 25 poisoned at ε = 8/255, and on the 26 clean images, for 2356 filtered images in total (<code>defense_sweep.csv</code>).</p>
+<p><img alt="Clean, poisoned and four filters with the detector's output on the attacked object" src="../results/final/figures/fig_defense_grid.png" /></p>
+<p><em>Clean, poisoned and four filters with the detector's output on the attacked object</em></p>
+<p><strong>Table 3: recovery-rate table</strong> (recovery: original label on the object with confidence ≥ 0.25; strict: ≥ 0.50). Sorted by recovery at ε = 8/255.</p>
+<table>
+<thead>
+<tr>
+<th>Pipeline</th>
+<th>Recovery ε=4</th>
+<th>Recovery ε=8</th>
+<th>Strict (≥0.5) ε=8</th>
+<th>SSIM to clean (ε=8)</th>
+<th>Clean preserved</th>
+<th>Clean SSIM</th>
+<th>Op. point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nlm(h=10.0, template=7, search=21)</code></td>
+<td>88%</td>
+<td>84%</td>
+<td>84%</td>
+<td>0.850</td>
+<td>88%</td>
+<td>0.851</td>
+<td></td>
+</tr>
+<tr>
+<td><code>median(ksize=7)</code></td>
+<td>80%</td>
+<td>84%</td>
+<td>72%</td>
+<td>0.683</td>
+<td>96%</td>
+<td>0.695</td>
+<td></td>
+</tr>
+<tr>
+<td><code>edge_guided(strong=5, mild=3, edge_dilate=5)</code></td>
+<td>80%</td>
+<td>80%</td>
+<td>64%</td>
+<td>0.783</td>
+<td>96%</td>
+<td>0.804</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=7, sigma=1.5)</code></td>
+<td>76%</td>
+<td>80%</td>
+<td>64%</td>
+<td>0.771</td>
+<td>96%</td>
+<td>0.780</td>
+<td></td>
+</tr>
+<tr>
+<td><code>edge_guided(strong=7, mild=3, edge_dilate=5)</code></td>
+<td>84%</td>
+<td>80%</td>
+<td>72%</td>
+<td>0.749</td>
+<td>96%</td>
+<td>0.762</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=9, sigma=2.0)</code></td>
+<td>80%</td>
+<td>80%</td>
+<td>64%</td>
+<td>0.708</td>
+<td>92%</td>
+<td>0.713</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bilateral(d=9, sigma_color=50.0, sigma_space=50.0)</code></td>
+<td>84%</td>
+<td>76%</td>
+<td>68%</td>
+<td>0.923</td>
+<td>100%</td>
+<td>0.930</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>bilateral(d=9, sigma_color=75.0, sigma_space=50.0)</code></td>
+<td>88%</td>
+<td>76%</td>
+<td>68%</td>
+<td>0.889</td>
+<td>100%</td>
+<td>0.894</td>
+<td></td>
+</tr>
+<tr>
+<td><code>median(ksize=3) -&gt; jpeg(quality=75)</code></td>
+<td>88%</td>
+<td>76%</td>
+<td>72%</td>
+<td>0.846</td>
+<td>100%</td>
+<td>0.868</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=5, sigma=1.5)</code></td>
+<td>68%</td>
+<td>76%</td>
+<td>60%</td>
+<td>0.789</td>
+<td>100%</td>
+<td>0.800</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=9, sigma=1.5)</code></td>
+<td>72%</td>
+<td>76%</td>
+<td>64%</td>
+<td>0.766</td>
+<td>96%</td>
+<td>0.775</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=5, sigma=2.0)</code></td>
+<td>72%</td>
+<td>76%</td>
+<td>64%</td>
+<td>0.763</td>
+<td>100%</td>
+<td>0.773</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=7, sigma=2.0)</code></td>
+<td>76%</td>
+<td>76%</td>
+<td>60%</td>
+<td>0.725</td>
+<td>92%</td>
+<td>0.731</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jpeg(quality=50)</code></td>
+<td>72%</td>
+<td>72%</td>
+<td>64%</td>
+<td>0.902</td>
+<td>96%</td>
+<td>0.927</td>
+<td></td>
+</tr>
+<tr>
+<td><code>median(ksize=5)</code></td>
+<td>84%</td>
+<td>72%</td>
+<td>56%</td>
+<td>0.745</td>
+<td>96%</td>
+<td>0.764</td>
+<td></td>
+</tr>
+<tr>
+<td><code>median(ksize=9)</code></td>
+<td>76%</td>
+<td>72%</td>
+<td>68%</td>
+<td>0.636</td>
+<td>85%</td>
+<td>0.644</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nlm(h=5.0, template=7, search=21)</code></td>
+<td>68%</td>
+<td>60%</td>
+<td>48%</td>
+<td>0.927</td>
+<td>88%</td>
+<td>0.938</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=9, sigma=1.0)</code></td>
+<td>64%</td>
+<td>60%</td>
+<td>52%</td>
+<td>0.847</td>
+<td>100%</td>
+<td>0.865</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=7, sigma=1.0)</code></td>
+<td>64%</td>
+<td>60%</td>
+<td>52%</td>
+<td>0.847</td>
+<td>100%</td>
+<td>0.865</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=3, sigma=1.5)</code></td>
+<td>68%</td>
+<td>56%</td>
+<td>36%</td>
+<td>0.856</td>
+<td>100%</td>
+<td>0.879</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=5, sigma=1.0)</code></td>
+<td>64%</td>
+<td>56%</td>
+<td>52%</td>
+<td>0.850</td>
+<td>100%</td>
+<td>0.869</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=3, sigma=2.0)</code></td>
+<td>68%</td>
+<td>56%</td>
+<td>44%</td>
+<td>0.849</td>
+<td>100%</td>
+<td>0.872</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jpeg(quality=75)</code></td>
+<td>72%</td>
+<td>52%</td>
+<td>40%</td>
+<td>0.930</td>
+<td>100%</td>
+<td>0.973</td>
+<td></td>
+</tr>
+<tr>
+<td><code>bilateral(d=9, sigma_color=25.0, sigma_space=50.0)</code></td>
+<td>68%</td>
+<td>48%</td>
+<td>36%</td>
+<td>0.958</td>
+<td>100%</td>
+<td>0.970</td>
+<td></td>
+</tr>
+<tr>
+<td><code>median(ksize=3)</code></td>
+<td>60%</td>
+<td>44%</td>
+<td>44%</td>
+<td>0.838</td>
+<td>100%</td>
+<td>0.880</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=3, sigma=1.0)</code></td>
+<td>60%</td>
+<td>36%</td>
+<td>28%</td>
+<td>0.875</td>
+<td>100%</td>
+<td>0.902</td>
+<td></td>
+</tr>
+<tr>
+<td><code>jpeg(quality=90)</code></td>
+<td>36%</td>
+<td>4%</td>
+<td>0%</td>
+<td>0.927</td>
+<td>100%</td>
+<td>0.988</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=9, sigma=0.5)</code></td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0.921</td>
+<td>100%</td>
+<td>0.984</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=7, sigma=0.5)</code></td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0.921</td>
+<td>100%</td>
+<td>0.984</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=3, sigma=0.5)</code></td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0.921</td>
+<td>100%</td>
+<td>0.984</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gaussian(ksize=5, sigma=0.5)</code></td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td>0.921</td>
+<td>100%</td>
+<td>0.984</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Parameter study: recovery and SSIM against kernel size" src="../results/final/figures/fig_parameter_sweep.png" /></p>
+<p><em>Parameter study: recovery and SSIM against kernel size</em></p>
+<p><strong>Operating point.</strong> Rule: the best recovery at ε = 8/255 among the pipelines that keep ≥ 90% of clean predictions and SSIM ≥ 0.80. The rule selects <strong><code>bilateral(d=9, sigma_color=50.0, sigma_space=50.0)</code></strong>: recovery 84% at ε = 4 and 76% at ε = 8, SSIM to the clean image 0.923, clean predictions preserved 100%. This pipeline is the default of the de-poison step in the tool (<code>config.DEFAULT_RESTORATION</code>).</p>
+<p><strong>Too gentle versus too aggressive.</strong> The sweep shows the trade-off the subject describes. A Gaussian with σ = 0.5 recovers <strong>0%</strong> whatever its kernel size: with σ = 0.5 the weights beyond the first neighbour are negligible, so the filter is almost the identity and the perturbation survives unchanged. The kernel size only matters once σ is large enough to fill it. Recovery grows with σ and kernel size (best Gaussian: <code>gaussian(ksize=7, sigma=1.5)</code>, 80%; best median: <code>median(ksize=7)</code>, 84%), while the SSIM to the clean image falls from 0.92 to 0.64–0.71, and large kernels start to break <em>clean</em> predictions (median 9 keeps only 85%). The highest recoveries (median 7 and NLM h = 10, both 84%) are bought with SSIM 0.68 and a loss of clean predictions respectively. The <strong>bilateral</strong> filter is the best compromise. It averages only pixels of similar colour, so it removes the perturbation inside homogeneous regions, where it is most effective against the detector, while keeping object contours sharp: SSIM 0.923 and every clean prediction preserved. JPEG re-compression (best: <code>jpeg(quality=50)</code>, 72%) also works, because it quantises the high-frequency DCT coefficients where the perturbation lives. Mild JPEG (quality 90) is almost useless (4%). Attacks at ε = 4/255 are generally easier to undo than at ε = 8/255, because there is less energy to remove.</p>
+<p><strong>Where recovery fails.</strong> The failures of the operating point concentrate on images whose <em>clean</em> detection was already marginal (teddy bear 0.50, dog 0.52 and 0.53). After filtering the object is simply no longer detected, which is a missed detection rather than a wrong label. The other failures land on a semantically close class (bear → cow, cat → dog). None keeps the target label: after filtering, the attack's intended label is still the claim on the object in 0% of the images.</p>
+<p><img alt="Contour reconstruction on a poisoned image: Sobel/Laplacian edges, Otsu, opening, closing, silhouette" src="../results/final/figures/fig_contours.png" /></p>
+<p><em>Contour reconstruction on a poisoned image: Sobel/Laplacian edges, Otsu, opening, closing, silhouette</em></p>
+<p><strong>Contour reconstruction.</strong> Without denoising, the Sobel map of a poisoned image is covered in speckle (second panel), because differentiation amplifies the perturbation. After a 5×5 median, the Sobel and Laplacian maps show clean contours. Opening removes the remaining isolated speckle, closing seals the breaks, and the fill recovers the object's silhouette. On objects that stand out from their background (vehicles, aircraft), the silhouette of the poisoned image is practically the same as that of the clean image. On strongly textured scenes (an animal in grass), the edge map is dominated by the background texture, which is a known limitation of purely edge-based segmentation.</p>
+<h3>6.3 Part 3: automatic poisoning detection</h3>
+<p>The evaluation set contains the 26 clean images and all 208 FGSM and PGD images at ε ∈ {2, 4, 8, 16}/255, including unsuccessful attacks (they are still perturbed images). The trusted collection for S1 holds the clean images. A clean image never sees itself. A poisoned image is evaluated in two settings: <strong>parent in DB</strong>, the normal use of the tool, where the original was ingested before; and <strong>parent excluded</strong>, where it must be matched to <em>other</em> images, a much harder and more honest test of the cluster signal.</p>
+<p><strong>Table 4: decision rules</strong> (positive = poisoned).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Rule</th>
+<th>Precision</th>
+<th>Recall</th>
+<th>F1</th>
+<th>False-positive rate</th>
+<th>Recall on successful attacks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent in DB</td>
+<td>S1 only</td>
+<td>1.00</td>
+<td>0.68</td>
+<td>0.81</td>
+<td>0.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>parent in DB</td>
+<td>S2 only</td>
+<td>0.97</td>
+<td>0.51</td>
+<td>0.67</td>
+<td>0.12</td>
+<td>0.55</td>
+</tr>
+<tr>
+<td>parent in DB</td>
+<td>S3 only</td>
+<td>1.00</td>
+<td>0.56</td>
+<td>0.72</td>
+<td>0.00</td>
+<td>0.90</td>
+</tr>
+<tr>
+<td>parent in DB</td>
+<td>any signal</td>
+<td>0.98</td>
+<td>0.83</td>
+<td>0.90</td>
+<td>0.12</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>parent in DB</td>
+<td>&gt;= 2 of 3 (tool rule)</td>
+<td>1.00</td>
+<td>0.62</td>
+<td>0.77</td>
+<td>0.00</td>
+<td>0.95</td>
+</tr>
+<tr>
+<td>parent in DB</td>
+<td>all three</td>
+<td>1.00</td>
+<td>0.29</td>
+<td>0.45</td>
+<td>0.00</td>
+<td>0.49</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>S1 only</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>S2 only</td>
+<td>0.97</td>
+<td>0.51</td>
+<td>0.67</td>
+<td>0.12</td>
+<td>0.55</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>S3 only</td>
+<td>1.00</td>
+<td>0.56</td>
+<td>0.72</td>
+<td>0.00</td>
+<td>0.90</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>any signal</td>
+<td>0.98</td>
+<td>0.77</td>
+<td>0.86</td>
+<td>0.12</td>
+<td>0.95</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>&gt;= 2 of 3 (tool rule)</td>
+<td>1.00</td>
+<td>0.30</td>
+<td>0.46</td>
+<td>0.00</td>
+<td>0.49</td>
+</tr>
+<tr>
+<td>parent excluded</td>
+<td>all three</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Table 5: detection by attack strength</strong> (tool rule, parent in DB).</p>
+<table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>ε</th>
+<th>n</th>
+<th>Flagged</th>
+<th>S1</th>
+<th>S2</th>
+<th>S3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FGSM</td>
+<td>2.0/255</td>
+<td>26</td>
+<td>27%</td>
+<td>38%</td>
+<td>15%</td>
+<td>27%</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>4.0/255</td>
+<td>26</td>
+<td>23%</td>
+<td>38%</td>
+<td>27%</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>8.0/255</td>
+<td>26</td>
+<td>31%</td>
+<td>42%</td>
+<td>54%</td>
+<td>19%</td>
+</tr>
+<tr>
+<td>FGSM</td>
+<td>16.0/255</td>
+<td>26</td>
+<td>27%</td>
+<td>23%</td>
+<td>85%</td>
+<td>23%</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>2.0/255</td>
+<td>26</td>
+<td>96%</td>
+<td>100%</td>
+<td>12%</td>
+<td>96%</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>4.0/255</td>
+<td>26</td>
+<td>92%</td>
+<td>100%</td>
+<td>23%</td>
+<td>92%</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>8.0/255</td>
+<td>26</td>
+<td>100%</td>
+<td>100%</td>
+<td>88%</td>
+<td>96%</td>
+</tr>
+<tr>
+<td>PGD</td>
+<td>16.0/255</td>
+<td>26</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+<td>85%</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Wavelet noise estimate σ_n (signal S2) on clean and poisoned images" src="../results/final/figures/fig_noise_sigma.png" /></p>
+<p><em>Wavelet noise estimate σ_n (signal S2) on clean and poisoned images</em></p>
+<p><strong>Calibration of S2.</strong> On the clean images, flat-region σ_n has mean 0.88, 95th percentile 4.20 and maximum 6.06. Poisoned images average 1.40 at ε = 2, 1.97 at ε = 4, 3.24 at ε = 8, 5.57 at ε = 16. The threshold of 2.5 sits just above the 90th percentile of the clean images, so S2 alone has a false-positive rate of 0.12. This is acceptable because S2 never decides alone. As expected, S2 only sees perturbations of ε ≥ 8/255: at ε = 2–4/255 the perturbation is below the natural noise of a JPEG photograph.</p>
+<p><strong>Reading the results.</strong> With the parent in the database, the tool's rule flags <strong>95% of the successful attacks with precision 1.00 and no false positive</strong>. S1 is decisive in that setting: the near-duplicate parent dominates the soft vote, and its label contradicts the detector. <strong>S3 is the best signal that needs no database at all.</strong> With precision 1.00 and no false positive, it alone catches 90% of the successful attacks: the same fragility that makes Part 2 work makes the attack visible. Clean images keep their label under mild blurring; successfully poisoned images flip back. Most of the poisoned images the rule misses are <em>failed</em> FGSM attacks, whose label never changed. Overall recall 0.62 versus 95% on successful attacks, and Table 5 shows that 92–100% of PGD images are flagged at every ε. Those failed attacks are not adversarial anomalies from the user's point of view.</p>
+<p><strong>Without the parent</strong> (blind), S1 never fires. Two different images never reach the 0.80 similarity floor: a global colour/edge descriptor recognises "a pink car on white", not "a car" in general, and our collection has one or two images per class. The 2-of-3 rule then reduces to S2 ∧ S3 and only catches strong attacks (50% of successful ones). For uploads whose original is unknown, the "any signal" rule is the better choice: it catches 95% of successful attacks at a false-positive rate of 0.12. We keep 2-of-3 as the tool's default because the subject asks for a combined decision and because false alarms are costly in an audit tool. Both rules are reported.</p>
+<p><strong>Table 6: CBIR retrieval on the clean collection</strong> (leave-one-out; precision of the retrieved image's label; only queries whose class appears at least twice).</p>
+<table>
+<thead>
+<tr>
+<th>Similarity</th>
+<th>Queries</th>
+<th>P@1</th>
+<th>P@3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>histogram intersection (HSV)</td>
+<td>19</td>
+<td>0.316</td>
+<td>0.228</td>
+</tr>
+<tr>
+<td>chi-square (HSV)</td>
+<td>19</td>
+<td>0.316</td>
+<td>0.228</td>
+</tr>
+<tr>
+<td>Bhattacharyya (HSV)</td>
+<td>19</td>
+<td>0.316</td>
+<td>0.246</td>
+</tr>
+<tr>
+<td>cosine (HSV)</td>
+<td>19</td>
+<td>0.316</td>
+<td>0.246</td>
+</tr>
+<tr>
+<td>Color Layout (MPEG-7)</td>
+<td>19</td>
+<td>0.211</td>
+<td>0.158</td>
+</tr>
+<tr>
+<td>Edge Histogram (MPEG-7)</td>
+<td>19</td>
+<td>0.263</td>
+<td>0.175</td>
+</tr>
+<tr>
+<td>combined (tool)</td>
+<td>19</td>
+<td>0.368</td>
+<td>0.281</td>
+</tr>
+<tr>
+<td>random (chance)</td>
+<td>19</td>
+<td>0.063</td>
+<td>0.063</td>
+</tr>
+</tbody>
+</table>
+<p>On so small and diverse a collection, all global descriptors are weak <em>semantic</em> retrievers (the usual "semantic gap" of low-level features), although all are well above chance. The four colour distances perform almost the same. We keep histogram intersection because it is bounded and robust to background clutter, and the combination with Color Layout and Edge Histogram is the best retriever (P@1 0.37 against 0.06 at chance). The combined score is mainly a robust <em>near-duplicate</em> detector: poisoned or restored versions of an image score 0.95–0.99 against their original, while two different images never exceed 0.71 in our collection. That is exactly what S1 and the lineage-aware browsing need.</p>
+<h2>7. The tool</h2>
+<p><img alt="Library view: every record with status and label" src="img/ui_library.png" /></p>
+<p><em>Library view: every record with status and label</em></p>
+<p>The web interface (<code>python -m mdip serve</code>, then open http://127.0.0.1:8000) is meant for daily use, not for show. It has a fixed left navigation bar (Library, Ingest, Retrieval, Method), dense tables, one accent colour, and status badges that always carry a word, never only a colour. Each record page puts the image viewer on the left and the next workflow step on the right:</p>
+<ul>
+<li><strong>Viewer:</strong> the stored pixels; the detector boxes; the difference to the parent (×10); the contour overlay, edge map and silhouette from the Part 2 pipeline.</li>
+<li><strong>Workflow panel:</strong> <em>Diagnose</em> for unchecked images; <em>De-poison</em> with an editable ordered pipeline for flagged or poisoned images; for clean images, a 3-step <em>Poison</em> wizard (target text → reference image chosen among the search results → method, ε and seed).</li>
+<li><strong>Audit:</strong> the diagnosis with each signal's evidence and the rule; the attack log (type, source → target, reference image, ε, steps, α, seed, PSNR, SSIM, max |δ|, value range); the ordered filter log; the lineage tree; visually similar records.</li>
+</ul>
+<p><img alt="Record view of a flagged upload: diagnosis with its three signals, de-poison pipeline" src="img/ui_record.png" /></p>
+<p><em>Record view of a flagged upload: diagnosis with its three signals, de-poison pipeline</em></p>
+<p><img alt="Poison wizard: &quot;tree&quot; is resolved to *potted plant*, a reference image is chosen from the text search" src="img/ui_poison.png" /></p>
+<p><em>Poison wizard: "tree" is resolved to <em>potted plant</em>, a reference image is chosen from the text search</em></p>
+<p>The command line exposes the same workflow (<code>init</code>, <code>ingest</code>, <code>diagnose</code>, <code>depoison</code>, <code>search</code>, <code>query</code>, <code>poison</code>, <code>list</code>, <code>show</code>, <code>lineage</code>, <code>export</code>, <code>serve</code>); see <code>README.md</code>. Tests: <code>tests/test_mdip_core.py</code> (25 unit tests: filters and logs, descriptors, database and lineage, tamper detection) and <code>tests/test_mdip_workflow.py</code> (8 tests with the real detector: attack bounds, no saturation, reproducibility, PNG round trip, the complete ingest → diagnose → poison → de-poison → lineage workflow, and the HTTP API).</p>
+<h2>8. Bonus: cross-testing on commercial models</h2>
+<p>The protocol, the image set (<code>results/final/bonus/</code>: two images, each clean, subtle ε = 4/255 and strong ε = 16/255, all validated against YOLOv8) and the result table are in <code>docs/bonus_cross_testing.md</code>. The procedure is: a new chat per image, the neutral question "What object is in this image?", a second neutral question "Is there anything unusual about this image?", and a screenshot of every exchange. The table is filled in from those sessions.</p>
+<p><strong>Interpretation.</strong> Our perturbations are white-box and targeted against one 3-million-parameter CNN. They follow the gradient of YOLOv8n's anchor scores, not of a vision transformer trained on billions of image–text pairs. Targeted adversarial examples are known to transfer poorly across architectures, and commercial pipelines also resize, crop into patches and often re-encode uploads. Part 2 shows that these operations alone undo much of the attack. Large multimodal models also rely more on global shape and context than on the high-frequency texture the attack changes. We therefore expect no model to be fooled. At ε = 16/255, a model may comment on grain or noise: it notices something odd without being fooled.</p>
+<h2>9. Limitations</h2>
+<ul>
+<li><strong>Scale of the evaluation.</strong> 26 images over 15 classes. Rates on so small a set have wide confidence intervals: one image is 4 percentage points. The trends (PGD ≫ FGSM &gt; noise; median and JPEG recover most attacks; instability is the most specific signal) are robust, but the exact percentages are not.</li>
+<li><strong>One detector, one target.</strong> All results are for YOLOv8n and the target <em>potted plant</em>. Larger YOLO models or another target class would change the numbers. A nearer target (e.g. car → truck) is much easier: the tool's demo reaches it at ε = 4/255.</li>
+<li><strong>Non-adaptive attacker.</strong> The attacker ignores the defence. An attacker who knows that a median or JPEG step will be applied can optimise <em>through</em> it (expectation over transformations, BPDA). The perturbation would then survive filtering, and S3 would weaken. Our defence is a classical sanitizer, not a certified one.</li>
+<li><strong>Global descriptors.</strong> HSV, CLD and EHD are global and low-level. The CBIR signal is reliable for near-duplicates and weak for semantic clusters when the parent is not in the database. Object-level descriptors, or a CNN embedding from a different model than the attacked one, would make S1 stronger.</li>
+<li><strong>Thresholds.</strong> The S2 threshold and the operating point were selected on the same small collection they are evaluated on. A held-out set would give an unbiased estimate.</li>
+<li><strong>Contour reconstruction.</strong> Edge-based silhouettes are good on objects that contrast with their background and poor on textured scenes.</li>
+<li><strong>Compute.</strong> Everything ran on a laptop CPU: about 4–20 s per PGD attack and about 1 s per diagnosis (four detections).</li>
+</ul>
+<h2>10. Conclusion</h2>
+<p>Imperceptible, saturation-free perturbations (SSIM ≥ 0.96 at ε = 4/255) are enough for PGD to make YOLOv8n see a potted plant instead of a car, a bus or a giraffe in most images, while single-step and gradient-free attacks fail. The same perturbations are fragile: a 5×5 median or a JPEG re-compression restores the correct label on most poisoned images at a moderate fidelity cost. That fragility, combined with a CBIR consistency check and a high-frequency indicator, flags poisoned images automatically in a database that keeps every image's lineage, attack and filter history. The work is packaged as a reproducible tool with a CLI and a web interface.</p>
+<h2>11. Use of AI assistance</h2>
+<p>As the subject's academic-integrity note allows, AI assistants were used in this project, and this is disclosed here. An AI coding assistant (Anthropic's Claude, used through Claude Code) contributed substantially to the implementation (attacks, filters, database, diagnosis, web interface, experiment runner, tests), to debugging, and to drafting this report. <em>[Author: complete this paragraph with your own contribution and the parts you reviewed or changed.]</em> Every number in this report is produced by <code>python -m mdip.experiments</code> and can be reproduced from the repository.</p>
+<h2>Appendix A: algorithms</h2>
+<p><strong>A.1 PGD (targeted, with integer projection).</strong></p>
+<pre><code>input: clean image x (uint8), object box B, target t, budget eps (in 1/255), steps T
+lo, hi &lt;- per-pixel bounds: [max(x - eps, 1 if x &gt; 0 else 0), min(x + eps, 254 if x &lt; 255 else 255)]
+A &lt;- anchors whose predicted centre lies in B and IoU(box, B) &gt; 0.3      (on the clean image)
+x_adv &lt;- clip(x + U(-eps, eps), lo, hi);   alpha &lt;- max(1, 2.5 * eps / T)
+for i = 1..T:
+    L &lt;- mean_A BCE(p_t, 1) + BCE(max_{c != t} p_c, 0)   [+ lambda (1 - cos(f(x_adv), f(ref)))]
+    x_adv &lt;- clip(x_adv - alpha * sign(grad L), lo, hi)
+    every 5 steps: q &lt;- round(x_adv); detect(q); if target claim on B &gt;= 0.5 + 0.15: stop
+return the best validated q (uint8)
+</code></pre>
+<p><strong>A.2 Noise injection (random search).</strong></p>
+<pre><code>delta &lt;- U(-eps, eps)  (or eps * sign(highpass(reference)))
+for q = 1..Q:
+    z &lt;- N(0, 0.75 eps) on an (H/8) x (W/8) grid, nearest-upsampled to H x W
+    candidate &lt;- clip(delta + z, -eps, eps);  project x + candidate onto [lo, hi]
+    if L(candidate) &lt; L(delta): delta &lt;- candidate
+</code></pre>
+<p><strong>A.3 Diagnosis.</strong></p>
+<pre><code>main &lt;- largest confident detection of the image
+S1 &lt;- weighted vote of the 5 most similar trusted records, w = exp(-(1 - s) / 0.05);
+      fires if winner != main.label, winner share &gt;= 0.5, nearest s &gt;= 0.60
+S2 &lt;- median(|HH1(luminance)|) / 0.6745 &gt;= threshold     (Haar diagonal band)
+S3 &lt;- count over {gauss 5/1.0, median 3, JPEG 75} of [label on main box changes or conf &lt; 0.5 * conf] &gt;= 2
+verdict &lt;- POISONED if S1 + S2 + S3 &gt;= 2 else CLEAN
+</code></pre>
+<p><strong>A.4 Edge Histogram (MPEG-7).</strong> The image is split into 4×4 sub-images and about 1,100 square blocks. Each block is reduced to 2×2 mean values and filtered with the five MPEG-7 edge filters (vertical [1 −1; 1 −1], horizontal [1 1; −1 −1], 45° [√2 0; 0 −√2], 135° [0 √2; −√2 0], non-directional [2 −2; −2 2]). The strongest response above 11 increments the bin (sub-image, edge type). Each sub-image histogram is normalised by its block count.</p>
+<p><strong>A.5 Reproducing.</strong> <code>python -m mdip.experiments</code> runs all stages; <code>python scripts/prepare_bonus.py</code> builds the bonus set; <code>python scripts/seed_demo.py --fresh</code> builds the demo database; <code>python scripts/build_report.py</code> regenerates this report from the result files.</p></body></html>

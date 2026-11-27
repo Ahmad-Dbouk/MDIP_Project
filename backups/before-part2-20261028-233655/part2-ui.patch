@@ -1,0 +1,24 @@
+--- a/app.py
++++ b/app.py
+@@ -248,7 +248,7 @@
+ 
+     with st.sidebar:
+         st.header("Workspace")
+-        workspace = st.radio("Choose a view", ["Detection", "Generate attack"], key="workspace")
++        workspace = st.radio("Choose a view", ["Detection", "Generate attack", "Defensive Restoration"], key="workspace")
+         st.caption("Model: YOLOv8n · Detection threshold: 25%")
+     try:
+         with st.spinner("Loading YOLOv8…"):
+@@ -261,6 +261,12 @@
+ 
+     if workspace == "Detection":
+         render_detection(model, lock)
++        return
++
++    if workspace == "Defensive Restoration":
++        from src.restoration_ui import render_restoration
++
++        render_restoration(lambda image: predict(image, model, lock), display_detections)
+         return
+ 
+     names = model.names

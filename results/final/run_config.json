@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "python": "3.11.2",
+    "torch": "2.15.0+cpu",
+    "ultralytics": "8.4.216",
+    "platform": "Windows-10-10.0.26100-SP0",
+    "seed": 0,
+    "model": "yolov8n.pt"
+  },
+  "attack_grid": {
+    "noise": [
+      8,
+      16
+    ],
+    "fgsm": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "pgd": [
+      2,
+      4,
+      8,
+      16
+    ]
+  },
+  "target": "potted plant",
+  "noise_queries": 200,
+  "pgd_steps": 40,
+  "success_confidence": 0.5,
+  "match_iou": 0.45,
+  "sweep": [
+    "gaussian(ksize=3, sigma=0.5)",
+    "gaussian(ksize=3, sigma=1.0)",
+    "gaussian(ksize=3, sigma=1.5)",
+    "gaussian(ksize=3, sigma=2.0)",
+    "gaussian(ksize=5, sigma=0.5)",
+    "gaussian(ksize=5, sigma=1.0)",
+    "gaussian(ksize=5, sigma=1.5)",
+    "gaussian(ksize=5, sigma=2.0)",
+    "gaussian(ksize=7, sigma=0.5)",
+    "gaussian(ksize=7, sigma=1.0)",
+    "gaussian(ksize=7, sigma=1.5)",
+    "gaussian(ksize=7, sigma=2.0)",
+    "gaussian(ksize=9, sigma=0.5)",
+    "gaussian(ksize=9, sigma=1.0)",
+    "gaussian(ksize=9, sigma=1.5)",
+    "gaussian(ksize=9, sigma=2.0)",
+    "median(ksize=3)",
+    "median(ksize=5)",
+    "median(ksize=7)",
+    "median(ksize=9)",
+    "bilateral(d=9, sigma_color=25.0, sigma_space=50.0)",
+    "bilateral(d=9, sigma_color=50.0, sigma_space=50.0)",
+    "bilateral(d=9, sigma_color=75.0, sigma_space=50.0)",
+    "nlm(h=5.0, template=7, search=21)",
+    "nlm(h=10.0, template=7, search=21)",
+    "jpeg(quality=90)",
+    "jpeg(quality=75)",
+    "jpeg(quality=50)",
+    "edge_guided(strong=5, mild=3, edge_dilate=5)",
+    "edge_guided(strong=7, mild=3, edge_dilate=5)",
+    "median(ksize=3) -> jpeg(quality=75)"
+  ]
+}

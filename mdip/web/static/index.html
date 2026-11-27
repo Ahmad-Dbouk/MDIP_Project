@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDIP Workbench</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=1.0.1">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 15l4-5 3 3.5 2-2.5 3 4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="7.5" r="1.5" fill="currentColor"/></svg>
+      <div><strong>MDIP</strong><span>Workbench</span></div>
+    </div>
+    <nav>
+      <a href="#/library" data-nav="library">Library</a>
+      <a href="#/ingest" data-nav="ingest">Ingest</a>
+      <a href="#/search" data-nav="search">Retrieval</a>
+      <a href="#/method" data-nav="method">Method</a>
+    </nav>
+    <div class="side-foot" id="side-foot">
+      <div class="kv"><span>Records</span><b id="count-total">–</b></div>
+      <div class="kv"><span>Flagged</span><b id="count-flagged">–</b></div>
+      <div class="kv"><span>Model</span><b id="model-name">–</b></div>
+      <div class="kv"><span>Device</span><b id="model-device">–</b></div>
+    </div>
+  </aside>
+  <main id="view" class="view" tabindex="-1"></main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js?v=1.0.1"></script>
+</body>
+</html>

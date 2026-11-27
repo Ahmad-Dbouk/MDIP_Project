@@ -1,0 +1,32 @@
+pipeline,family,ksize,sigma,recovery_e4,recovery_strict_e4,ssim_e4,n_e4,recovery_e8,recovery_strict_e8,ssim_e8,n_e8,clean_preserved,clean_ssim,operating_point
+"gaussian(ksize=3, sigma=0.5)",gaussian,3.0,0.5,0.0,0.0,0.9612,25,0.0,0.0,0.9212,25,1.0,0.9837,False
+"gaussian(ksize=3, sigma=1.0)",gaussian,3.0,1.0,0.6,0.48,0.8915,25,0.36,0.28,0.8752,25,1.0,0.9018,False
+"gaussian(ksize=3, sigma=1.5)",gaussian,3.0,1.5,0.68,0.56,0.8705,25,0.56,0.36,0.8558,25,1.0,0.8795,False
+"gaussian(ksize=3, sigma=2.0)",gaussian,3.0,2.0,0.68,0.56,0.8633,25,0.56,0.44,0.8489,25,1.0,0.872,False
+"gaussian(ksize=5, sigma=0.5)",gaussian,5.0,0.5,0.0,0.0,0.9612,25,0.0,0.0,0.9212,25,1.0,0.9837,False
+"gaussian(ksize=5, sigma=1.0)",gaussian,5.0,1.0,0.64,0.64,0.8613,25,0.56,0.52,0.8498,25,1.0,0.8686,False
+"gaussian(ksize=5, sigma=1.5)",gaussian,5.0,1.5,0.68,0.68,0.7963,25,0.76,0.6,0.7891,25,1.0,0.8005,False
+"gaussian(ksize=5, sigma=2.0)",gaussian,5.0,2.0,0.72,0.64,0.7692,25,0.76,0.64,0.7629,25,1.0,0.7726,False
+"gaussian(ksize=7, sigma=0.5)",gaussian,7.0,0.5,0.0,0.0,0.9612,25,0.0,0.0,0.9212,25,1.0,0.9837,False
+"gaussian(ksize=7, sigma=1.0)",gaussian,7.0,1.0,0.64,0.64,0.8576,25,0.6,0.52,0.8465,25,1.0,0.8646,False
+"gaussian(ksize=7, sigma=1.5)",gaussian,7.0,1.5,0.76,0.72,0.777,25,0.8,0.64,0.7712,25,0.9615,0.7802,False
+"gaussian(ksize=7, sigma=2.0)",gaussian,7.0,2.0,0.76,0.64,0.7286,25,0.76,0.6,0.7245,25,0.9231,0.7306,False
+"gaussian(ksize=9, sigma=0.5)",gaussian,9.0,0.5,0.0,0.0,0.9612,25,0.0,0.0,0.9212,25,1.0,0.9837,False
+"gaussian(ksize=9, sigma=1.0)",gaussian,9.0,1.0,0.64,0.64,0.8576,25,0.6,0.52,0.8465,25,1.0,0.8646,False
+"gaussian(ksize=9, sigma=1.5)",gaussian,9.0,1.5,0.72,0.68,0.7718,25,0.76,0.64,0.7664,25,0.9615,0.7749,False
+"gaussian(ksize=9, sigma=2.0)",gaussian,9.0,2.0,0.8,0.64,0.7115,25,0.8,0.64,0.7081,25,0.9231,0.7131,False
+median(ksize=3),median,3.0,,0.6,0.52,0.8653,25,0.44,0.44,0.8378,25,1.0,0.8805,False
+median(ksize=5),median,5.0,,0.84,0.6,0.7579,25,0.72,0.56,0.745,25,0.9615,0.7644,False
+median(ksize=7),median,7.0,,0.8,0.76,0.6909,25,0.84,0.72,0.6833,25,0.9615,0.6945,False
+median(ksize=9),median,9.0,,0.76,0.68,0.6417,25,0.72,0.68,0.6359,25,0.8462,0.6441,False
+"bilateral(d=9, sigma_color=25.0, sigma_space=50.0)",bilateral,,,0.68,0.52,0.9652,25,0.48,0.36,0.9577,25,1.0,0.9695,False
+"bilateral(d=9, sigma_color=50.0, sigma_space=50.0)",bilateral,,,0.84,0.76,0.927,25,0.76,0.68,0.9234,25,1.0,0.9298,True
+"bilateral(d=9, sigma_color=75.0, sigma_space=50.0)",bilateral,,,0.88,0.8,0.8918,25,0.76,0.68,0.8887,25,1.0,0.8938,False
+"nlm(h=5.0, template=7, search=21)",nlm,,,0.68,0.64,0.9348,25,0.6,0.48,0.9269,25,0.8846,0.9381,False
+"nlm(h=10.0, template=7, search=21)",nlm,,,0.88,0.88,0.8501,25,0.84,0.84,0.85,25,0.8846,0.851,False
+jpeg(quality=90),jpeg,,,0.36,0.2,0.967,25,0.04,0.0,0.9272,25,1.0,0.9882,False
+jpeg(quality=75),jpeg,,,0.72,0.64,0.9576,25,0.52,0.4,0.9298,25,1.0,0.9726,False
+jpeg(quality=50),jpeg,,,0.72,0.68,0.9189,25,0.72,0.64,0.9022,25,0.9615,0.9275,False
+"edge_guided(strong=5, mild=3, edge_dilate=5)",edge_guided,,,0.8,0.68,0.7965,25,0.8,0.64,0.7826,25,0.9615,0.8037,False
+"edge_guided(strong=7, mild=3, edge_dilate=5)",edge_guided,,,0.84,0.8,0.7576,25,0.8,0.72,0.7485,25,0.9615,0.7621,False
+median(ksize=3) -> jpeg(quality=75),combo,3.0,,0.88,0.8,0.8599,25,0.76,0.72,0.8459,25,1.0,0.8676,False

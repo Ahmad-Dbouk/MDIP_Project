@@ -1,0 +1,13 @@
+Pipeline,Parameters,Clean label,Matched filtered label,Confidence,Status,Eligible images,Recovery rate (%),SSIM to clean,PSNR to clean (dB),Run ID
+gaussian,"[{""kernel_size"": 3, ""sigma"": 0.5}]",car,truck,0.9666216969490051,not_recovered,1,0,0.9063269426398209,35.45970210024623,f1a09a73-4351-43c9-9e64-19e5e2ca5987
+gaussian,"[{""kernel_size"": 3, ""sigma"": 1.0}]",car,truck,0.954809308052063,not_recovered,1,0,0.9292273496644388,33.62155086543816,b557fb08-6f17-45cf-9e2c-0abc07a7f682
+gaussian,"[{""kernel_size"": 3, ""sigma"": 1.5}]",car,truck,0.9527330994606018,not_recovered,1,0,0.9289066921942372,33.0923966871801,80ac1ddb-69d0-4070-8805-45aa598f03ad
+gaussian,"[{""kernel_size"": 5, ""sigma"": 0.5}]",car,truck,0.9666258096694946,not_recovered,1,0,0.9065529433667577,35.460522059874044,8f658eed-453f-469f-9056-f5627265dd30
+gaussian,"[{""kernel_size"": 5, ""sigma"": 1.0}]",car,truck,0.9409359693527222,not_recovered,1,0,0.9313978687275473,32.47220114706391,b0bb7ad8-33d7-4839-9329-690ea6ef8d68
+gaussian,"[{""kernel_size"": 5, ""sigma"": 1.5}]",car,truck,0.7942386269569397,not_recovered,1,0,0.9246250785622455,30.716566999250116,61e9dab9-42fa-42c5-907d-c768ca0a327d
+gaussian,"[{""kernel_size"": 7, ""sigma"": 0.5}]",car,truck,0.9666258096694946,not_recovered,1,0,0.9065529433667577,35.460522059874044,b0414749-6c9f-45db-b849-90cf3d2f82c3
+gaussian,"[{""kernel_size"": 7, ""sigma"": 1.0}]",car,truck,0.9383789896965027,not_recovered,1,0,0.931341467925726,32.34594691510673,41528e86-5afb-451f-a4d7-36f44fe1f2ed
+gaussian,"[{""kernel_size"": 7, ""sigma"": 1.5}]",car,truck,0.7201645970344543,not_recovered,1,0,0.9199159033118381,29.875340355087165,fb8db1b6-aa11-4aa6-bab8-69c26f6cbb0d
+median,"[{""kernel_size"": 3, ""channels"": ""RGB_independent"", ""shape"": ""square""}]",car,truck,0.9535765051841736,not_recovered,1,0,0.9113439921952263,34.12538521005851,86624fcb-8d3a-40a3-a3f2-9dc494e78965
+median,"[{""kernel_size"": 5, ""channels"": ""RGB_independent"", ""shape"": ""square""}]",car,truck,0.8155361413955688,not_recovered,1,0,0.9184911546368749,31.53200355987924,691b87de-8fc3-40dd-8def-a653236eff30
+median,"[{""kernel_size"": 7, ""channels"": ""RGB_independent"", ""shape"": ""square""}]",car,car,0.40654370188713074,recovered,1,100,0.9086599892461352,28.914278582963636,37bdd6bb-0e9a-44d0-9dff-dcab5527e12f

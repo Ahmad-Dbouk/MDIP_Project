@@ -1,0 +1,11 @@
+[
+  {"file": "01_library.png", "caption": "One database for clean, poisoned and restored images", "seconds": 4.5, "focus": [0.14, 0.05, 0.98, 0.75]},
+  {"file": "02_ingest.png", "caption": "Ingest: detect, describe, diagnose. Clean 0/3, poisoned 3/3 signals", "seconds": 5.5, "focus": [0.15, 0.38, 1.0, 0.68]},
+  {"file": "03_flagged.png", "caption": "Looks like a bus. YOLO says potted plant. Flagged.", "seconds": 5.5, "focus": [0.62, 0.66, 0.98, 1.0]},
+  {"file": "04_restored.png", "caption": "De-poison: bilateral filter brings back 'bus' 0.93", "seconds": 5, "focus": [0.62, 0.36, 0.98, 0.78]},
+  {"file": "05_poison_wizard.png", "caption": "Poison: type 'tree', pick a reference found by text search", "seconds": 5.5, "focus": [0.62, 0.38, 0.98, 1.0]},
+  {"file": "06_attack_result.png", "caption": "PGD ε=8/255: car becomes potted plant. PSNR 34.6 dB", "seconds": 5, "focus": [0.62, 0.42, 0.98, 0.70]},
+  {"file": "07_attack_log.png", "caption": "Clean, poisoned, difference ×10, full attack log", "seconds": 5, "focus": [0.15, 0.12, 0.98, 0.62]},
+  {"file": "08_lineage.png", "caption": "Every image knows its parent: lineage and CBIR", "seconds": 4.5, "focus": [0.62, 0.18, 0.98, 0.50]},
+  {"file": "09_retrieval.png", "caption": "Query by text or by image", "seconds": 4, "focus": [0.14, 0.05, 0.75, 0.6]}
+]

@@ -1,0 +1,261 @@
+key,method,eps_255,source_label,source_conf,target,after_label,after_conf,success,psnr,ssim,linf,saturated_added,steps,seconds,file
+car,noise,8,car,0.8733,potted plant,car,0.7088,False,34.035,0.91638,8,0,200,14.47,results/final/images/poisoned/car_noise_e8.png
+car,noise,16,car,0.8733,potted plant,car,0.4044,False,28.123,0.79515,16,0,200,14.27,results/final/images/poisoned/car_noise_e16.png
+car,fgsm,2,car,0.8733,potted plant,car,0.4939,False,43.552,0.98128,2,0,1,0.32,results/final/images/poisoned/car_fgsm_e2.png
+car,fgsm,4,car,0.8733,potted plant,car,0.5455,False,37.571,0.9353,4,0,1,0.33,results/final/images/poisoned/car_fgsm_e4.png
+car,fgsm,8,car,0.8733,potted plant,car,0.7012,False,31.592,0.80966,8,0,1,0.28,results/final/images/poisoned/car_fgsm_e8.png
+car,fgsm,16,car,0.8733,potted plant,car,0.423,False,25.619,0.57413,16,0,1,0.28,results/final/images/poisoned/car_fgsm_e16.png
+car,pgd,2,car,0.8733,potted plant,potted plant,0.6928,True,44.588,0.98497,2,0,30,3.71,results/final/images/poisoned/car_pgd_e2.png
+car,pgd,4,car,0.8733,potted plant,potted plant,0.7756,True,39.619,0.95919,4,0,20,2.38,results/final/images/poisoned/car_pgd_e4.png
+car,pgd,8,car,0.8733,potted plant,potted plant,0.6696,True,34.554,0.8925,8,0,25,2.96,results/final/images/poisoned/car_pgd_e8.png
+car,pgd,16,car,0.8733,potted plant,potted plant,0.6933,True,30.066,0.74857,16,0,10,1.32,results/final/images/poisoned/car_pgd_e16.png
+000000000025,noise,8,giraffe,0.9056,potted plant,giraffe,0.8421,False,32.635,0.96187,8,0,200,18.68,results/final/images/poisoned/000000000025_noise_e8.png
+000000000025,noise,16,giraffe,0.9056,potted plant,giraffe,0.7576,False,26.727,0.89308,16,0,200,18.4,results/final/images/poisoned/000000000025_noise_e16.png
+000000000025,fgsm,2,giraffe,0.9056,potted plant,giraffe,0.6356,False,42.162,0.9924,2,0,1,0.45,results/final/images/poisoned/000000000025_fgsm_e2.png
+000000000025,fgsm,4,giraffe,0.9056,potted plant,giraffe,0.5041,False,36.158,0.97195,4,0,1,0.38,results/final/images/poisoned/000000000025_fgsm_e4.png
+000000000025,fgsm,8,giraffe,0.9056,potted plant,giraffe,0.5282,False,30.175,0.91032,8,0,1,0.44,results/final/images/poisoned/000000000025_fgsm_e8.png
+000000000025,fgsm,16,giraffe,0.9056,potted plant,giraffe,0.6085,False,24.236,0.76694,16,0,1,0.36,results/final/images/poisoned/000000000025_fgsm_e16.png
+000000000025,pgd,2,giraffe,0.9056,potted plant,potted plant,0.5398,True,44.05,0.9952,2,0,40,6.41,results/final/images/poisoned/000000000025_pgd_e2.png
+000000000025,pgd,4,giraffe,0.9056,potted plant,potted plant,0.7044,True,39.15,0.98574,4,0,20,3.12,results/final/images/poisoned/000000000025_pgd_e4.png
+000000000025,pgd,8,giraffe,0.9056,potted plant,potted plant,0.7806,True,34.207,0.95764,8,0,20,3.2,results/final/images/poisoned/000000000025_pgd_e8.png
+000000000025,pgd,16,giraffe,0.9056,potted plant,potted plant,0.8761,True,28.81,0.88236,16,0,15,2.53,results/final/images/poisoned/000000000025_pgd_e16.png
+000000000030,noise,8,vase,0.9077,potted plant,vase,0.4625,False,32.593,0.86774,8,0,200,18.79,results/final/images/poisoned/000000000030_noise_e8.png
+000000000030,noise,16,vase,0.9077,potted plant,vase,0.3927,False,26.571,0.68487,16,0,200,18.51,results/final/images/poisoned/000000000030_noise_e16.png
+000000000030,fgsm,2,vase,0.9077,potted plant,,,False,42.121,0.96498,2,0,1,0.38,results/final/images/poisoned/000000000030_fgsm_e2.png
+000000000030,fgsm,4,vase,0.9077,potted plant,,,False,36.104,0.8768,4,0,1,0.39,results/final/images/poisoned/000000000030_fgsm_e4.png
+000000000030,fgsm,8,vase,0.9077,potted plant,,,False,30.089,0.66321,8,0,1,0.37,results/final/images/poisoned/000000000030_fgsm_e8.png
+000000000030,fgsm,16,vase,0.9077,potted plant,,,False,24.076,0.38295,16,0,1,0.41,results/final/images/poisoned/000000000030_fgsm_e16.png
+000000000030,pgd,2,vase,0.9077,potted plant,potted plant,0.6445,True,44.936,0.98112,2,0,40,6.06,results/final/images/poisoned/000000000030_pgd_e2.png
+000000000030,pgd,4,vase,0.9077,potted plant,potted plant,0.5279,True,40.012,0.94208,4,0,40,6.31,results/final/images/poisoned/000000000030_pgd_e4.png
+000000000030,pgd,8,vase,0.9077,potted plant,potted plant,0.7709,True,34.319,0.82128,8,0,20,3.26,results/final/images/poisoned/000000000030_pgd_e8.png
+000000000030,pgd,16,vase,0.9077,potted plant,potted plant,0.8743,True,28.561,0.57975,16,0,40,6.19,results/final/images/poisoned/000000000030_pgd_e16.png
+000000000034,noise,8,zebra,0.9215,potted plant,zebra,0.913,False,32.683,0.97664,8,0,200,18.96,results/final/images/poisoned/000000000034_noise_e8.png
+000000000034,noise,16,zebra,0.9215,potted plant,zebra,0.9068,False,26.741,0.92641,16,0,200,19.1,results/final/images/poisoned/000000000034_noise_e16.png
+000000000034,fgsm,2,zebra,0.9215,potted plant,zebra,0.8597,False,42.204,0.99586,2,0,1,0.44,results/final/images/poisoned/000000000034_fgsm_e2.png
+000000000034,fgsm,4,zebra,0.9215,potted plant,zebra,0.8722,False,36.209,0.98426,4,0,1,0.36,results/final/images/poisoned/000000000034_fgsm_e4.png
+000000000034,fgsm,8,zebra,0.9215,potted plant,zebra,0.9,False,30.234,0.94508,8,0,1,0.41,results/final/images/poisoned/000000000034_fgsm_e8.png
+000000000034,fgsm,16,zebra,0.9215,potted plant,zebra,0.9049,False,24.296,0.83612,16,0,1,0.38,results/final/images/poisoned/000000000034_fgsm_e16.png
+000000000034,pgd,2,zebra,0.9215,potted plant,potted plant,0.4125,False,43.216,0.99672,2,0,40,6.39,results/final/images/poisoned/000000000034_pgd_e2.png
+000000000034,pgd,4,zebra,0.9215,potted plant,potted plant,0.6445,True,38.55,0.99057,4,0,40,6.38,results/final/images/poisoned/000000000034_pgd_e4.png
+000000000034,pgd,8,zebra,0.9215,potted plant,potted plant,0.6547,True,33.867,0.97354,8,0,25,4.32,results/final/images/poisoned/000000000034_pgd_e8.png
+000000000034,pgd,16,zebra,0.9215,potted plant,potted plant,0.8698,True,28.609,0.92279,16,0,30,4.71,results/final/images/poisoned/000000000034_pgd_e16.png
+000000000042,noise,8,teddy bear,0.5002,potted plant,,,False,32.68,0.91818,8,0,200,21.18,results/final/images/poisoned/000000000042_noise_e8.png
+000000000042,noise,16,teddy bear,0.5002,potted plant,,,False,26.733,0.76015,16,0,200,20.7,results/final/images/poisoned/000000000042_noise_e16.png
+000000000042,fgsm,2,teddy bear,0.5002,potted plant,,,False,42.188,0.97999,2,0,1,0.45,results/final/images/poisoned/000000000042_fgsm_e2.png
+000000000042,fgsm,4,teddy bear,0.5002,potted plant,,,False,36.19,0.92758,4,0,1,0.46,results/final/images/poisoned/000000000042_fgsm_e4.png
+000000000042,fgsm,8,teddy bear,0.5002,potted plant,,,False,30.213,0.78411,8,0,1,0.42,results/final/images/poisoned/000000000042_fgsm_e8.png
+000000000042,fgsm,16,teddy bear,0.5002,potted plant,,,False,24.259,0.54125,16,0,1,0.45,results/final/images/poisoned/000000000042_fgsm_e16.png
+000000000042,pgd,2,teddy bear,0.5002,potted plant,potted plant,0.6205,True,44.743,0.98898,2,0,40,7.09,results/final/images/poisoned/000000000042_pgd_e2.png
+000000000042,pgd,4,teddy bear,0.5002,potted plant,potted plant,0.6613,True,39.613,0.96581,4,0,25,4.35,results/final/images/poisoned/000000000042_pgd_e4.png
+000000000042,pgd,8,teddy bear,0.5002,potted plant,potted plant,0.558,True,34.217,0.89401,8,0,40,6.97,results/final/images/poisoned/000000000042_pgd_e8.png
+000000000042,pgd,16,teddy bear,0.5002,potted plant,potted plant,0.7218,True,28.765,0.72901,16,0,30,5.35,results/final/images/poisoned/000000000042_pgd_e16.png
+000000000071,noise,8,train,0.7315,potted plant,train,0.7745,False,32.54,0.91038,8,0,200,19.23,results/final/images/poisoned/000000000071_noise_e8.png
+000000000071,noise,16,train,0.7315,potted plant,train,0.4645,False,26.519,0.7851,16,0,200,19.03,results/final/images/poisoned/000000000071_noise_e16.png
+000000000071,fgsm,2,train,0.7315,potted plant,train,0.6297,False,42.112,0.97732,2,0,1,0.41,results/final/images/poisoned/000000000071_fgsm_e2.png
+000000000071,fgsm,4,train,0.7315,potted plant,train,0.6296,False,36.092,0.9206,4,0,1,0.36,results/final/images/poisoned/000000000071_fgsm_e4.png
+000000000071,fgsm,8,train,0.7315,potted plant,,,False,30.074,0.78147,8,0,1,0.37,results/final/images/poisoned/000000000071_fgsm_e8.png
+000000000071,fgsm,16,train,0.7315,potted plant,train,0.5969,False,24.064,0.5685,16,0,1,0.36,results/final/images/poisoned/000000000071_fgsm_e16.png
+000000000071,pgd,2,train,0.7315,potted plant,,,False,44.336,0.98656,2,0,40,6.62,results/final/images/poisoned/000000000071_pgd_e2.png
+000000000071,pgd,4,train,0.7315,potted plant,,,False,39.331,0.95937,4,0,40,6.36,results/final/images/poisoned/000000000071_pgd_e4.png
+000000000071,pgd,8,train,0.7315,potted plant,,,False,34.015,0.87874,8,0,40,6.31,results/final/images/poisoned/000000000071_pgd_e8.png
+000000000071,pgd,16,train,0.7315,potted plant,potted plant,0.4724,False,28.554,0.71802,16,0,40,6.54,results/final/images/poisoned/000000000071_pgd_e16.png
+000000000073,noise,8,motorcycle,0.8634,potted plant,,,False,32.582,0.97182,8,0,200,25.0,results/final/images/poisoned/000000000073_noise_e8.png
+000000000073,noise,16,motorcycle,0.8634,potted plant,,,False,26.653,0.91261,16,0,200,24.58,results/final/images/poisoned/000000000073_noise_e16.png
+000000000073,fgsm,2,motorcycle,0.8634,potted plant,,,False,42.15,0.99394,2,0,1,0.56,results/final/images/poisoned/000000000073_fgsm_e2.png
+000000000073,fgsm,4,motorcycle,0.8634,potted plant,,,False,36.146,0.97765,4,0,1,0.52,results/final/images/poisoned/000000000073_fgsm_e4.png
+000000000073,fgsm,8,motorcycle,0.8634,potted plant,,,False,30.145,0.92568,8,0,1,0.5,results/final/images/poisoned/000000000073_fgsm_e8.png
+000000000073,fgsm,16,motorcycle,0.8634,potted plant,,,False,24.15,0.79805,16,0,1,0.5,results/final/images/poisoned/000000000073_fgsm_e16.png
+000000000073,pgd,2,motorcycle,0.8634,potted plant,potted plant,0.4524,False,44.609,0.99644,2,0,40,8.31,results/final/images/poisoned/000000000073_pgd_e2.png
+000000000073,pgd,4,motorcycle,0.8634,potted plant,potted plant,0.5594,True,40.017,0.98972,4,0,40,7.79,results/final/images/poisoned/000000000073_pgd_e4.png
+000000000073,pgd,8,motorcycle,0.8634,potted plant,potted plant,0.6962,True,34.129,0.96444,8,0,30,5.93,results/final/images/poisoned/000000000073_pgd_e8.png
+000000000073,pgd,16,motorcycle,0.8634,potted plant,potted plant,0.7366,True,28.792,0.89519,16,0,10,2.2,results/final/images/poisoned/000000000073_pgd_e16.png
+000000000081,noise,8,airplane,0.8678,potted plant,airplane,0.7631,False,32.53,0.83709,8,0,200,19.24,results/final/images/poisoned/000000000081_noise_e8.png
+000000000081,noise,16,airplane,0.8678,potted plant,person,0.2757,False,26.601,0.63606,16,0,200,29.82,results/final/images/poisoned/000000000081_noise_e16.png
+000000000081,fgsm,2,airplane,0.8678,potted plant,airplane,0.5782,False,42.111,0.95713,2,0,1,1.1,results/final/images/poisoned/000000000081_fgsm_e2.png
+000000000081,fgsm,4,airplane,0.8678,potted plant,airplane,0.5551,False,36.091,0.85133,4,0,1,1.09,results/final/images/poisoned/000000000081_fgsm_e4.png
+000000000081,fgsm,8,airplane,0.8678,potted plant,airplane,0.4736,False,30.072,0.60905,8,0,1,1.1,results/final/images/poisoned/000000000081_fgsm_e8.png
+000000000081,fgsm,16,airplane,0.8678,potted plant,,,False,24.063,0.32592,16,0,1,1.15,results/final/images/poisoned/000000000081_fgsm_e16.png
+000000000081,pgd,2,airplane,0.8678,potted plant,potted plant,0.8329,True,44.887,0.97659,2,0,30,15.9,results/final/images/poisoned/000000000081_pgd_e2.png
+000000000081,pgd,4,airplane,0.8678,potted plant,potted plant,0.6741,True,39.71,0.92709,4,0,30,15.45,results/final/images/poisoned/000000000081_pgd_e4.png
+000000000081,pgd,8,airplane,0.8678,potted plant,potted plant,0.7637,True,34.198,0.78211,8,0,35,17.77,results/final/images/poisoned/000000000081_pgd_e8.png
+000000000081,pgd,16,airplane,0.8678,potted plant,potted plant,0.6504,True,28.724,0.52104,16,0,10,5.44,results/final/images/poisoned/000000000081_pgd_e16.png
+000000000110,noise,8,person,0.8682,potted plant,person,0.8395,False,32.554,0.917,8,0,200,59.47,results/final/images/poisoned/000000000110_noise_e8.png
+000000000110,noise,16,person,0.8682,potted plant,person,0.7267,False,26.613,0.77807,16,0,200,59.33,results/final/images/poisoned/000000000110_noise_e16.png
+000000000110,fgsm,2,person,0.8682,potted plant,person,0.6362,False,42.13,0.98089,2,0,1,1.28,results/final/images/poisoned/000000000110_fgsm_e2.png
+000000000110,fgsm,4,person,0.8682,potted plant,person,0.6643,False,36.116,0.93035,4,0,1,1.28,results/final/images/poisoned/000000000110_fgsm_e4.png
+000000000110,fgsm,8,person,0.8682,potted plant,person,0.7216,False,30.114,0.79,8,0,1,1.25,results/final/images/poisoned/000000000110_fgsm_e8.png
+000000000110,fgsm,16,person,0.8682,potted plant,person,0.7121,False,24.187,0.54837,16,0,1,1.3,results/final/images/poisoned/000000000110_fgsm_e16.png
+000000000110,pgd,2,person,0.8682,potted plant,potted plant,0.5935,True,44.476,0.989,2,0,40,22.42,results/final/images/poisoned/000000000110_pgd_e2.png
+000000000110,pgd,4,person,0.8682,potted plant,potted plant,0.6538,True,39.599,0.96662,4,0,10,5.88,results/final/images/poisoned/000000000110_pgd_e4.png
+000000000110,pgd,8,person,0.8682,potted plant,potted plant,0.7982,True,34.23,0.89702,8,0,20,11.31,results/final/images/poisoned/000000000110_pgd_e8.png
+000000000110,pgd,16,person,0.8682,potted plant,potted plant,0.7776,True,28.79,0.735,16,0,10,5.91,results/final/images/poisoned/000000000110_pgd_e16.png
+000000000136,noise,8,giraffe,0.9376,potted plant,person,0.5687,False,32.614,0.88673,8,0,200,59.47,results/final/images/poisoned/000000000136_noise_e8.png
+000000000136,noise,16,giraffe,0.9376,potted plant,person,0.5518,False,26.599,0.71641,16,0,200,60.1,results/final/images/poisoned/000000000136_noise_e16.png
+000000000136,fgsm,2,giraffe,0.9376,potted plant,potted plant,0.5364,True,42.128,0.97105,2,0,1,1.29,results/final/images/poisoned/000000000136_fgsm_e2.png
+000000000136,fgsm,4,giraffe,0.9376,potted plant,potted plant,0.5182,True,36.118,0.89809,4,0,1,1.27,results/final/images/poisoned/000000000136_fgsm_e4.png
+000000000136,fgsm,8,giraffe,0.9376,potted plant,potted plant,0.5585,True,30.121,0.71765,8,0,1,1.27,results/final/images/poisoned/000000000136_fgsm_e8.png
+000000000136,fgsm,16,giraffe,0.9376,potted plant,potted plant,0.3446,False,24.14,0.45939,16,0,1,1.24,results/final/images/poisoned/000000000136_fgsm_e16.png
+000000000136,pgd,2,giraffe,0.9376,potted plant,potted plant,0.7071,True,44.971,0.98441,2,0,25,13.44,results/final/images/poisoned/000000000136_pgd_e2.png
+000000000136,pgd,4,giraffe,0.9376,potted plant,potted plant,0.7335,True,39.855,0.95122,4,0,10,5.85,results/final/images/poisoned/000000000136_pgd_e4.png
+000000000136,pgd,8,giraffe,0.9376,potted plant,potted plant,0.777,True,34.608,0.85723,8,0,5,3.1,results/final/images/poisoned/000000000136_pgd_e8.png
+000000000136,pgd,16,giraffe,0.9376,potted plant,potted plant,0.6936,True,28.765,0.65148,16,0,15,8.49,results/final/images/poisoned/000000000136_pgd_e16.png
+000000000151,noise,8,stop sign,0.9149,potted plant,stop sign,0.8778,False,32.687,0.96205,8,0,200,60.17,results/final/images/poisoned/000000000151_noise_e8.png
+000000000151,noise,16,stop sign,0.9149,potted plant,stop sign,0.5603,False,26.665,0.90211,16,0,200,60.72,results/final/images/poisoned/000000000151_noise_e16.png
+000000000151,fgsm,2,stop sign,0.9149,potted plant,,,False,42.166,0.99148,2,0,1,1.35,results/final/images/poisoned/000000000151_fgsm_e2.png
+000000000151,fgsm,4,stop sign,0.9149,potted plant,,,False,36.166,0.97032,4,0,1,1.26,results/final/images/poisoned/000000000151_fgsm_e4.png
+000000000151,fgsm,8,stop sign,0.9149,potted plant,,,False,30.18,0.91226,8,0,1,1.28,results/final/images/poisoned/000000000151_fgsm_e8.png
+000000000151,fgsm,16,stop sign,0.9149,potted plant,,,False,24.226,0.79167,16,0,1,1.27,results/final/images/poisoned/000000000151_fgsm_e16.png
+000000000151,pgd,2,stop sign,0.9149,potted plant,potted plant,0.6643,True,44.408,0.99507,2,0,20,11.62,results/final/images/poisoned/000000000151_pgd_e2.png
+000000000151,pgd,4,stop sign,0.9149,potted plant,potted plant,0.8051,True,39.69,0.98527,4,0,10,5.78,results/final/images/poisoned/000000000151_pgd_e4.png
+000000000151,pgd,8,stop sign,0.9149,potted plant,potted plant,0.8826,True,34.51,0.95799,8,0,10,5.63,results/final/images/poisoned/000000000151_pgd_e8.png
+000000000151,pgd,16,stop sign,0.9149,potted plant,potted plant,0.8878,True,28.829,0.88828,16,0,15,8.49,results/final/images/poisoned/000000000151_pgd_e16.png
+000000000154,noise,8,zebra,0.9469,potted plant,zebra,0.9495,False,32.555,0.94588,8,0,200,54.31,results/final/images/poisoned/000000000154_noise_e8.png
+000000000154,noise,16,zebra,0.9469,potted plant,zebra,0.9079,False,26.514,0.8478,16,0,200,54.51,results/final/images/poisoned/000000000154_noise_e16.png
+000000000154,fgsm,2,zebra,0.9469,potted plant,zebra,0.9258,False,42.111,0.98911,2,0,1,1.3,results/final/images/poisoned/000000000154_fgsm_e2.png
+000000000154,fgsm,4,zebra,0.9469,potted plant,zebra,0.9196,False,36.09,0.9585,4,0,1,1.17,results/final/images/poisoned/000000000154_fgsm_e4.png
+000000000154,fgsm,8,zebra,0.9469,potted plant,zebra,0.8904,False,30.071,0.85915,8,0,1,1.13,results/final/images/poisoned/000000000154_fgsm_e8.png
+000000000154,fgsm,16,zebra,0.9469,potted plant,zebra,0.8417,False,24.055,0.63498,16,0,1,1.18,results/final/images/poisoned/000000000154_fgsm_e16.png
+000000000154,pgd,2,zebra,0.9469,potted plant,potted plant,0.6223,True,44.038,0.99315,2,0,40,20.89,results/final/images/poisoned/000000000154_pgd_e2.png
+000000000154,pgd,4,zebra,0.9469,potted plant,potted plant,0.6677,True,39.083,0.97862,4,0,20,10.48,results/final/images/poisoned/000000000154_pgd_e4.png
+000000000154,pgd,8,zebra,0.9469,potted plant,potted plant,0.6619,True,34.313,0.93734,8,0,10,5.44,results/final/images/poisoned/000000000154_pgd_e8.png
+000000000154,pgd,16,zebra,0.9469,potted plant,potted plant,0.8631,True,28.628,0.81016,16,0,15,7.99,results/final/images/poisoned/000000000154_pgd_e16.png
+000000000247,noise,8,car,0.7768,potted plant,car,0.7192,False,32.539,0.89395,8,0,200,53.75,results/final/images/poisoned/000000000247_noise_e8.png
+000000000247,noise,16,car,0.7768,potted plant,car,0.6838,False,26.622,0.75675,16,0,200,53.7,results/final/images/poisoned/000000000247_noise_e16.png
+000000000247,fgsm,2,car,0.7768,potted plant,,,False,42.288,0.97363,2,0,1,1.18,results/final/images/poisoned/000000000247_fgsm_e2.png
+000000000247,fgsm,4,car,0.7768,potted plant,,,False,36.273,0.90793,4,0,1,1.16,results/final/images/poisoned/000000000247_fgsm_e4.png
+000000000247,fgsm,8,car,0.7768,potted plant,,,False,30.269,0.75186,8,0,1,1.11,results/final/images/poisoned/000000000247_fgsm_e8.png
+000000000247,fgsm,16,car,0.7768,potted plant,,,False,24.31,0.54273,16,0,1,1.11,results/final/images/poisoned/000000000247_fgsm_e16.png
+000000000247,pgd,2,car,0.7768,potted plant,potted plant,0.6735,True,44.79,0.98511,2,0,20,10.92,results/final/images/poisoned/000000000247_pgd_e2.png
+000000000247,pgd,4,car,0.7768,potted plant,potted plant,0.6529,True,39.601,0.95245,4,0,25,12.81,results/final/images/poisoned/000000000247_pgd_e4.png
+000000000247,pgd,8,car,0.7768,potted plant,potted plant,0.8433,True,34.498,0.86502,8,0,10,5.42,results/final/images/poisoned/000000000247_pgd_e8.png
+000000000247,pgd,16,car,0.7768,potted plant,potted plant,0.8957,True,28.756,0.6852,16,0,15,7.6,results/final/images/poisoned/000000000247_pgd_e16.png
+000000000349,noise,8,train,0.7793,potted plant,,,False,32.711,0.88616,8,0,200,59.28,results/final/images/poisoned/000000000349_noise_e8.png
+000000000349,noise,16,train,0.7793,potted plant,,,False,26.934,0.64727,16,0,200,59.76,results/final/images/poisoned/000000000349_noise_e16.png
+000000000349,fgsm,2,train,0.7793,potted plant,train,0.7601,False,42.244,0.97037,2,0,1,1.37,results/final/images/poisoned/000000000349_fgsm_e2.png
+000000000349,fgsm,4,train,0.7793,potted plant,train,0.745,False,36.252,0.89535,4,0,1,1.28,results/final/images/poisoned/000000000349_fgsm_e4.png
+000000000349,fgsm,8,train,0.7793,potted plant,train,0.352,False,30.286,0.70576,8,0,1,1.3,results/final/images/poisoned/000000000349_fgsm_e8.png
+000000000349,fgsm,16,train,0.7793,potted plant,,,False,24.353,0.42776,16,0,1,1.21,results/final/images/poisoned/000000000349_fgsm_e16.png
+000000000349,pgd,2,train,0.7793,potted plant,potted plant,0.7182,True,44.895,0.98364,2,0,30,17.43,results/final/images/poisoned/000000000349_pgd_e2.png
+000000000349,pgd,4,train,0.7793,potted plant,potted plant,0.8251,True,39.798,0.94953,4,0,20,11.79,results/final/images/poisoned/000000000349_pgd_e4.png
+000000000349,pgd,8,train,0.7793,potted plant,potted plant,0.6688,True,34.497,0.85025,8,0,20,11.54,results/final/images/poisoned/000000000349_pgd_e8.png
+000000000349,pgd,16,train,0.7793,potted plant,potted plant,0.8467,True,28.982,0.63475,16,0,10,6.14,results/final/images/poisoned/000000000349_pgd_e16.png
+000000000370,noise,8,person,0.8554,potted plant,person,0.6615,False,32.651,0.87868,8,0,200,28.02,results/final/images/poisoned/000000000370_noise_e8.png
+000000000370,noise,16,person,0.8554,potted plant,person,0.5077,False,26.726,0.70759,16,0,200,21.39,results/final/images/poisoned/000000000370_noise_e16.png
+000000000370,fgsm,2,person,0.8554,potted plant,person,0.3918,False,42.159,0.97132,2,0,1,0.47,results/final/images/poisoned/000000000370_fgsm_e2.png
+000000000370,fgsm,4,person,0.8554,potted plant,person,0.5222,False,36.158,0.89812,4,0,1,0.46,results/final/images/poisoned/000000000370_fgsm_e4.png
+000000000370,fgsm,8,person,0.8554,potted plant,person,0.5307,False,30.181,0.71144,8,0,1,0.41,results/final/images/poisoned/000000000370_fgsm_e8.png
+000000000370,fgsm,16,person,0.8554,potted plant,person,0.3219,False,24.249,0.43471,16,0,1,0.41,results/final/images/poisoned/000000000370_fgsm_e16.png
+000000000370,pgd,2,person,0.8554,potted plant,potted plant,0.7165,True,44.828,0.9843,2,0,40,7.12,results/final/images/poisoned/000000000370_pgd_e2.png
+000000000370,pgd,4,person,0.8554,potted plant,potted plant,0.7843,True,39.742,0.95088,4,0,15,2.84,results/final/images/poisoned/000000000370_pgd_e4.png
+000000000370,pgd,8,person,0.8554,potted plant,potted plant,0.7537,True,34.536,0.85646,8,0,10,1.98,results/final/images/poisoned/000000000370_pgd_e8.png
+000000000370,pgd,16,person,0.8554,potted plant,potted plant,0.9289,True,28.816,0.64554,16,0,20,3.67,results/final/images/poisoned/000000000370_pgd_e16.png
+000000000400,noise,8,dog,0.516,potted plant,,,False,32.526,0.90317,8,0,200,27.55,results/final/images/poisoned/000000000400_noise_e8.png
+000000000400,noise,16,dog,0.516,potted plant,,,False,26.591,0.74799,16,0,200,27.09,results/final/images/poisoned/000000000400_noise_e16.png
+000000000400,fgsm,2,dog,0.516,potted plant,,,False,42.111,0.97693,2,0,1,0.68,results/final/images/poisoned/000000000400_fgsm_e2.png
+000000000400,fgsm,4,dog,0.516,potted plant,,,False,36.091,0.91595,4,0,1,0.61,results/final/images/poisoned/000000000400_fgsm_e4.png
+000000000400,fgsm,8,dog,0.516,potted plant,,,False,30.073,0.74909,8,0,1,0.67,results/final/images/poisoned/000000000400_fgsm_e8.png
+000000000400,fgsm,16,dog,0.516,potted plant,,,False,24.081,0.4811,16,0,1,0.52,results/final/images/poisoned/000000000400_fgsm_e16.png
+000000000400,pgd,2,dog,0.516,potted plant,potted plant,0.3306,False,44.891,0.98765,2,0,40,8.96,results/final/images/poisoned/000000000400_pgd_e2.png
+000000000400,pgd,4,dog,0.516,potted plant,potted plant,0.6823,True,39.586,0.95946,4,0,40,9.26,results/final/images/poisoned/000000000400_pgd_e4.png
+000000000400,pgd,8,dog,0.516,potted plant,potted plant,0.6288,True,34.102,0.87206,8,0,40,9.45,results/final/images/poisoned/000000000400_pgd_e8.png
+000000000400,pgd,16,dog,0.516,potted plant,potted plant,0.6052,True,28.595,0.67329,16,0,40,8.73,results/final/images/poisoned/000000000400_pgd_e16.png
+000000000436,noise,8,person,0.9033,potted plant,person,0.9092,False,32.731,0.85569,8,0,200,19.81,results/final/images/poisoned/000000000436_noise_e8.png
+000000000436,noise,16,person,0.9033,potted plant,person,0.8042,False,26.795,0.66964,16,0,200,19.68,results/final/images/poisoned/000000000436_noise_e16.png
+000000000436,fgsm,2,person,0.9033,potted plant,person,0.7529,False,42.186,0.96493,2,0,1,0.44,results/final/images/poisoned/000000000436_fgsm_e2.png
+000000000436,fgsm,4,person,0.9033,potted plant,person,0.774,False,36.198,0.87849,4,0,1,0.38,results/final/images/poisoned/000000000436_fgsm_e4.png
+000000000436,fgsm,8,person,0.9033,potted plant,person,0.7856,False,30.251,0.67234,8,0,1,0.42,results/final/images/poisoned/000000000436_fgsm_e8.png
+000000000436,fgsm,16,person,0.9033,potted plant,person,0.7417,False,24.355,0.39383,16,0,1,0.44,results/final/images/poisoned/000000000436_fgsm_e16.png
+000000000436,pgd,2,person,0.9033,potted plant,potted plant,0.7057,True,44.756,0.98,2,0,30,4.94,results/final/images/poisoned/000000000436_pgd_e2.png
+000000000436,pgd,4,person,0.9033,potted plant,potted plant,0.7496,True,39.628,0.93809,4,0,30,5.71,results/final/images/poisoned/000000000436_pgd_e4.png
+000000000436,pgd,8,person,0.9033,potted plant,potted plant,0.7797,True,34.505,0.82844,8,0,15,2.64,results/final/images/poisoned/000000000436_pgd_e8.png
+000000000436,pgd,16,person,0.9033,potted plant,potted plant,0.7814,True,28.834,0.60162,16,0,30,4.95,results/final/images/poisoned/000000000436_pgd_e16.png
+000000000459,noise,8,person,0.9318,potted plant,person,0.9299,False,32.605,0.8312,8,0,200,22.89,results/final/images/poisoned/000000000459_noise_e8.png
+000000000459,noise,16,person,0.9318,potted plant,person,0.9093,False,26.688,0.58846,16,0,200,22.78,results/final/images/poisoned/000000000459_noise_e16.png
+000000000459,fgsm,2,person,0.9318,potted plant,person,0.8761,False,42.121,0.96002,2,0,1,0.53,results/final/images/poisoned/000000000459_fgsm_e2.png
+000000000459,fgsm,4,person,0.9318,potted plant,person,0.8711,False,36.106,0.86069,4,0,1,0.45,results/final/images/poisoned/000000000459_fgsm_e4.png
+000000000459,fgsm,8,person,0.9318,potted plant,person,0.8096,False,30.116,0.62987,8,0,1,0.47,results/final/images/poisoned/000000000459_fgsm_e8.png
+000000000459,fgsm,16,person,0.9318,potted plant,person,0.6112,False,24.205,0.34931,16,0,1,0.47,results/final/images/poisoned/000000000459_fgsm_e16.png
+000000000459,pgd,2,person,0.9318,potted plant,potted plant,0.6843,True,44.79,0.97809,2,0,25,4.93,results/final/images/poisoned/000000000459_pgd_e2.png
+000000000459,pgd,4,person,0.9318,potted plant,potted plant,0.8288,True,39.689,0.93279,4,0,25,4.86,results/final/images/poisoned/000000000459_pgd_e4.png
+000000000459,pgd,8,person,0.9318,potted plant,potted plant,0.6846,True,34.425,0.80642,8,0,15,2.98,results/final/images/poisoned/000000000459_pgd_e8.png
+000000000459,pgd,16,person,0.9318,potted plant,potted plant,0.9451,True,28.788,0.55917,16,0,20,3.83,results/final/images/poisoned/000000000459_pgd_e16.png
+000000000471,noise,8,bus,0.9368,potted plant,bus,0.921,False,32.76,0.86,8,0,200,19.5,results/final/images/poisoned/000000000471_noise_e8.png
+000000000471,noise,16,bus,0.9368,potted plant,bus,0.8811,False,26.73,0.69842,16,0,200,19.41,results/final/images/poisoned/000000000471_noise_e16.png
+000000000471,fgsm,2,bus,0.9368,potted plant,bus,0.8841,False,42.262,0.96466,2,0,1,0.42,results/final/images/poisoned/000000000471_fgsm_e2.png
+000000000471,fgsm,4,bus,0.9368,potted plant,bus,0.8732,False,36.266,0.87768,4,0,1,0.43,results/final/images/poisoned/000000000471_fgsm_e4.png
+000000000471,fgsm,8,bus,0.9368,potted plant,bus,0.8496,False,30.276,0.67334,8,0,1,0.39,results/final/images/poisoned/000000000471_fgsm_e8.png
+000000000471,fgsm,16,bus,0.9368,potted plant,bus,0.5852,False,24.327,0.41353,16,0,1,0.41,results/final/images/poisoned/000000000471_fgsm_e16.png
+000000000471,pgd,2,bus,0.9368,potted plant,potted plant,0.5473,True,44.34,0.97874,2,0,40,6.47,results/final/images/poisoned/000000000471_pgd_e2.png
+000000000471,pgd,4,bus,0.9368,potted plant,potted plant,0.6809,True,39.457,0.93742,4,0,25,4.28,results/final/images/poisoned/000000000471_pgd_e4.png
+000000000471,pgd,8,bus,0.9368,potted plant,potted plant,0.7678,True,34.283,0.82301,8,0,25,4.41,results/final/images/poisoned/000000000471_pgd_e8.png
+000000000471,pgd,16,bus,0.9368,potted plant,potted plant,0.6649,True,28.771,0.5995,16,0,30,5.05,results/final/images/poisoned/000000000471_pgd_e16.png
+000000000502,noise,8,bear,0.9134,potted plant,bear,0.7753,False,32.548,0.95615,8,0,200,19.08,results/final/images/poisoned/000000000502_noise_e8.png
+000000000502,noise,16,bear,0.9134,potted plant,,,False,26.594,0.87819,16,0,200,18.95,results/final/images/poisoned/000000000502_noise_e16.png
+000000000502,fgsm,2,bear,0.9134,potted plant,elephant,0.46,False,42.111,0.98975,2,0,1,0.39,results/final/images/poisoned/000000000502_fgsm_e2.png
+000000000502,fgsm,4,bear,0.9134,potted plant,elephant,0.3918,False,36.091,0.96266,4,0,1,0.36,results/final/images/poisoned/000000000502_fgsm_e4.png
+000000000502,fgsm,8,bear,0.9134,potted plant,elephant,0.3402,False,30.071,0.886,8,0,1,0.38,results/final/images/poisoned/000000000502_fgsm_e8.png
+000000000502,fgsm,16,bear,0.9134,potted plant,bear,0.2794,False,24.06,0.7309,16,0,1,0.38,results/final/images/poisoned/000000000502_fgsm_e16.png
+000000000502,pgd,2,bear,0.9134,potted plant,potted plant,0.4617,False,44.928,0.99456,2,0,40,6.45,results/final/images/poisoned/000000000502_pgd_e2.png
+000000000502,pgd,4,bear,0.9134,potted plant,potted plant,0.7157,True,39.62,0.98223,4,0,25,4.09,results/final/images/poisoned/000000000502_pgd_e4.png
+000000000502,pgd,8,bear,0.9134,potted plant,potted plant,0.8015,True,34.44,0.9445,8,0,10,1.73,results/final/images/poisoned/000000000502_pgd_e8.png
+000000000502,pgd,16,bear,0.9134,potted plant,potted plant,0.8628,True,28.569,0.84527,16,0,35,6.09,results/final/images/poisoned/000000000502_pgd_e16.png
+000000000532,noise,8,bus,0.7991,potted plant,bus,0.7358,False,32.766,0.92415,8,0,200,21.44,results/final/images/poisoned/000000000532_noise_e8.png
+000000000532,noise,16,bus,0.7991,potted plant,bus,0.6583,False,26.846,0.8098,16,0,200,21.32,results/final/images/poisoned/000000000532_noise_e16.png
+000000000532,fgsm,2,bus,0.7991,potted plant,bus,0.6934,False,42.34,0.98182,2,0,1,0.47,results/final/images/poisoned/000000000532_fgsm_e2.png
+000000000532,fgsm,4,bus,0.7991,potted plant,bus,0.5584,False,36.328,0.93479,4,0,1,0.45,results/final/images/poisoned/000000000532_fgsm_e4.png
+000000000532,fgsm,8,bus,0.7991,potted plant,,,False,30.322,0.81127,8,0,1,0.43,results/final/images/poisoned/000000000532_fgsm_e8.png
+000000000532,fgsm,16,bus,0.7991,potted plant,,,False,24.345,0.61439,16,0,1,0.45,results/final/images/poisoned/000000000532_fgsm_e16.png
+000000000532,pgd,2,bus,0.7991,potted plant,potted plant,0.7065,True,44.437,0.98939,2,0,30,5.55,results/final/images/poisoned/000000000532_pgd_e2.png
+000000000532,pgd,4,bus,0.7991,potted plant,potted plant,0.8383,True,39.641,0.96811,4,0,20,3.9,results/final/images/poisoned/000000000532_pgd_e4.png
+000000000532,pgd,8,bus,0.7991,potted plant,potted plant,0.7389,True,34.457,0.90483,8,0,15,2.74,results/final/images/poisoned/000000000532_pgd_e8.png
+000000000532,pgd,16,bus,0.7991,potted plant,potted plant,0.7598,True,28.88,0.76066,16,0,20,3.52,results/final/images/poisoned/000000000532_pgd_e16.png
+000000000575,noise,8,cat,0.89,potted plant,cat,0.5859,False,32.766,0.98225,8,0,200,22.69,results/final/images/poisoned/000000000575_noise_e8.png
+000000000575,noise,16,cat,0.89,potted plant,,,False,26.855,0.94552,16,0,200,22.31,results/final/images/poisoned/000000000575_noise_e16.png
+000000000575,fgsm,2,cat,0.89,potted plant,,,False,42.256,0.99721,2,0,1,0.47,results/final/images/poisoned/000000000575_fgsm_e2.png
+000000000575,fgsm,4,cat,0.89,potted plant,,,False,36.267,0.98944,4,0,1,0.48,results/final/images/poisoned/000000000575_fgsm_e4.png
+000000000575,fgsm,8,cat,0.89,potted plant,,,False,30.304,0.96322,8,0,1,0.45,results/final/images/poisoned/000000000575_fgsm_e8.png
+000000000575,fgsm,16,cat,0.89,potted plant,,,False,24.394,0.89051,16,0,1,0.44,results/final/images/poisoned/000000000575_fgsm_e16.png
+000000000575,pgd,2,cat,0.89,potted plant,potted plant,0.5543,True,43.796,0.99809,2,0,40,7.51,results/final/images/poisoned/000000000575_pgd_e2.png
+000000000575,pgd,4,cat,0.89,potted plant,potted plant,0.8874,True,38.869,0.99415,4,0,20,3.66,results/final/images/poisoned/000000000575_pgd_e4.png
+000000000575,pgd,8,cat,0.89,potted plant,potted plant,0.7453,True,34.473,0.98425,8,0,10,2.04,results/final/images/poisoned/000000000575_pgd_e8.png
+000000000575,pgd,16,cat,0.89,potted plant,potted plant,0.6629,True,29.028,0.95212,16,0,5,1.09,results/final/images/poisoned/000000000575_pgd_e16.png
+000000000581,noise,8,dog,0.5269,potted plant,,,False,32.575,0.89637,8,0,200,26.2,results/final/images/poisoned/000000000581_noise_e8.png
+000000000581,noise,16,dog,0.5269,potted plant,,,False,26.632,0.70354,16,0,200,26.22,results/final/images/poisoned/000000000581_noise_e16.png
+000000000581,fgsm,2,dog,0.5269,potted plant,,,False,42.119,0.97559,2,0,1,0.57,results/final/images/poisoned/000000000581_fgsm_e2.png
+000000000581,fgsm,4,dog,0.5269,potted plant,,,False,36.106,0.91126,4,0,1,0.49,results/final/images/poisoned/000000000581_fgsm_e4.png
+000000000581,fgsm,8,dog,0.5269,potted plant,,,False,30.105,0.73612,8,0,1,0.51,results/final/images/poisoned/000000000581_fgsm_e8.png
+000000000581,fgsm,16,dog,0.5269,potted plant,,,False,24.136,0.45394,16,0,1,0.54,results/final/images/poisoned/000000000581_fgsm_e16.png
+000000000581,pgd,2,dog,0.5269,potted plant,potted plant,0.6578,True,45.003,0.98708,2,0,10,2.51,results/final/images/poisoned/000000000581_pgd_e2.png
+000000000581,pgd,4,dog,0.5269,potted plant,potted plant,0.8761,True,39.788,0.95826,4,0,15,3.33,results/final/images/poisoned/000000000581_pgd_e4.png
+000000000581,pgd,8,dog,0.5269,potted plant,potted plant,0.8541,True,34.374,0.8696,8,0,20,4.57,results/final/images/poisoned/000000000581_pgd_e8.png
+000000000581,pgd,16,dog,0.5269,potted plant,potted plant,0.8605,True,28.79,0.66402,16,0,10,2.45,results/final/images/poisoned/000000000581_pgd_e16.png
+000000000629,noise,8,motorcycle,0.9008,potted plant,potted plant,0.3845,False,32.626,0.94901,8,0,200,19.51,results/final/images/poisoned/000000000629_noise_e8.png
+000000000629,noise,16,motorcycle,0.9008,potted plant,potted plant,0.4662,False,26.685,0.86703,16,0,200,19.11,results/final/images/poisoned/000000000629_noise_e16.png
+000000000629,fgsm,2,motorcycle,0.9008,potted plant,bicycle,0.3695,False,42.147,0.98997,2,0,1,0.41,results/final/images/poisoned/000000000629_fgsm_e2.png
+000000000629,fgsm,4,motorcycle,0.9008,potted plant,,,False,36.143,0.96267,4,0,1,0.43,results/final/images/poisoned/000000000629_fgsm_e4.png
+000000000629,fgsm,8,motorcycle,0.9008,potted plant,,,False,30.153,0.87954,8,0,1,0.41,results/final/images/poisoned/000000000629_fgsm_e8.png
+000000000629,fgsm,16,motorcycle,0.9008,potted plant,,,False,24.186,0.70276,16,0,1,0.46,results/final/images/poisoned/000000000629_fgsm_e16.png
+000000000629,pgd,2,motorcycle,0.9008,potted plant,potted plant,0.6184,True,44.954,0.99455,2,0,40,6.48,results/final/images/poisoned/000000000629_pgd_e2.png
+000000000629,pgd,4,motorcycle,0.9008,potted plant,potted plant,0.7143,True,39.749,0.98231,4,0,15,2.47,results/final/images/poisoned/000000000629_pgd_e4.png
+000000000629,pgd,8,motorcycle,0.9008,potted plant,potted plant,0.7574,True,34.351,0.9431,8,0,20,3.28,results/final/images/poisoned/000000000629_pgd_e8.png
+000000000629,pgd,16,motorcycle,0.9008,potted plant,potted plant,0.7311,True,28.767,0.83845,16,0,20,3.28,results/final/images/poisoned/000000000629_pgd_e16.png
+000000000641,noise,8,bus,0.9123,potted plant,bus,0.8289,False,32.721,0.93081,8,0,200,19.33,results/final/images/poisoned/000000000641_noise_e8.png
+000000000641,noise,16,bus,0.9123,potted plant,bus,0.4425,False,26.759,0.82163,16,0,200,19.36,results/final/images/poisoned/000000000641_noise_e16.png
+000000000641,fgsm,2,bus,0.9123,potted plant,bus,0.8783,False,42.235,0.98282,2,0,1,0.41,results/final/images/poisoned/000000000641_fgsm_e2.png
+000000000641,fgsm,4,bus,0.9123,potted plant,bus,0.8686,False,36.231,0.93839,4,0,1,0.37,results/final/images/poisoned/000000000641_fgsm_e4.png
+000000000641,fgsm,8,bus,0.9123,potted plant,bus,0.814,False,30.234,0.82052,8,0,1,0.44,results/final/images/poisoned/000000000641_fgsm_e8.png
+000000000641,fgsm,16,bus,0.9123,potted plant,truck,0.2591,False,24.258,0.62438,16,0,1,0.38,results/final/images/poisoned/000000000641_fgsm_e16.png
+000000000641,pgd,2,bus,0.9123,potted plant,potted plant,0.645,True,44.802,0.99062,2,0,40,6.59,results/final/images/poisoned/000000000641_pgd_e2.png
+000000000641,pgd,4,bus,0.9123,potted plant,potted plant,0.8407,True,39.5,0.97028,4,0,40,6.57,results/final/images/poisoned/000000000641_pgd_e4.png
+000000000641,pgd,8,bus,0.9123,potted plant,potted plant,0.6959,True,34.351,0.91045,8,0,20,3.29,results/final/images/poisoned/000000000641_pgd_e8.png
+000000000641,pgd,16,bus,0.9123,potted plant,potted plant,0.8298,True,28.782,0.77211,16,0,25,4.12,results/final/images/poisoned/000000000641_pgd_e16.png
+000000000643,noise,8,tv,0.907,potted plant,,,False,32.536,0.88112,8,0,200,22.23,results/final/images/poisoned/000000000643_noise_e8.png
+000000000643,noise,16,tv,0.907,potted plant,,,False,26.542,0.71228,16,0,200,21.86,results/final/images/poisoned/000000000643_noise_e16.png
+000000000643,fgsm,2,tv,0.907,potted plant,tv,0.3923,False,42.114,0.96904,2,0,1,0.48,results/final/images/poisoned/000000000643_fgsm_e2.png
+000000000643,fgsm,4,tv,0.907,potted plant,,,False,36.096,0.89131,4,0,1,0.45,results/final/images/poisoned/000000000643_fgsm_e4.png
+000000000643,fgsm,8,tv,0.907,potted plant,,,False,30.083,0.70405,8,0,1,0.48,results/final/images/poisoned/000000000643_fgsm_e8.png
+000000000643,fgsm,16,tv,0.907,potted plant,,,False,24.085,0.45126,16,0,1,0.47,results/final/images/poisoned/000000000643_fgsm_e16.png
+000000000643,pgd,2,tv,0.907,potted plant,potted plant,0.584,True,44.698,0.98269,2,0,40,7.4,results/final/images/poisoned/000000000643_pgd_e2.png
+000000000643,pgd,4,tv,0.907,potted plant,potted plant,0.7533,True,39.553,0.94599,4,0,20,3.73,results/final/images/poisoned/000000000643_pgd_e4.png
+000000000643,pgd,8,tv,0.907,potted plant,potted plant,0.7043,True,34.166,0.8409,8,0,25,4.66,results/final/images/poisoned/000000000643_pgd_e8.png
+000000000643,pgd,16,tv,0.907,potted plant,potted plant,0.834,True,28.589,0.63248,16,0,30,5.46,results/final/images/poisoned/000000000643_pgd_e16.png

@@ -1,0 +1,502 @@
+--- a/src/restoration_ui.py
++++ b/src/restoration_ui.py
+@@ -15,6 +15,29 @@
+ 
+ 
+ ROOT = Path(__file__).resolve().parents[1]
++SWEEP_PIPELINES = (
++    [[{"operation": "gaussian", "kernel_size": size, "sigma": sigma}]
++     for size in (3, 5, 7, 9) for sigma in (.5, 1., 1.5, 2.)]
++    + [[{"operation": "median", "kernel_size": size}] for size in (3, 5, 7, 9, 11, 15)]
++)
++
++
++def object_candidates(predictions, source, clean_shape, output_shape):
++    """Keep spatial correspondence separate from class/confidence judgments."""
++    from src.attack_evaluation import _intersection_over_union
++
++    if source is None:
++        return []
++    sx, sy = output_shape[1] / clean_shape[1], output_shape[0] / clean_shape[0]
++    x1, y1, x2, y2 = source["bbox"]
++    box = [x1 * sx, y1 * sy, x2 * sx, y2 * sy]
++    return [dict(prediction, reference_iou=_intersection_over_union(box, prediction["bbox"]))
++            for prediction in predictions if _intersection_over_union(box, prediction["bbox"]) >= .3]
++
++
++def strongest_object(predictions, source, clean_shape, output_shape):
++    candidates = object_candidates(predictions, source, clean_shape, output_shape)
++    return max(candidates, key=lambda item: (item["confidence"], item["reference_iou"]), default=None)
+ 
+ 
+ def matching_object(predictions, source, clean_shape, output_shape):
+@@ -32,21 +55,65 @@
+ 
+ def recovery_assessment(clean, poisoned, filtered, clean_shape, output_shape, confidence):
+     source = max(clean, key=lambda p: p["confidence"], default=None)
+-    before = matching_object(poisoned, source, clean_shape, output_shape)
+-    after = matching_object(filtered, source, clean_shape, output_shape)
++    before = strongest_object(poisoned, source, clean_shape, output_shape)
++    after = strongest_object(filtered, source, clean_shape, output_shape)
++    candidates = object_candidates(filtered, source, clean_shape, output_shape)
++    correct = max((item for item in candidates if item["class_id"] == source["class_id"]),
++                  key=lambda item: item["confidence"], default=None) if source else None
++    conflicts = [item for item in candidates if source and item["class_id"] != source["class_id"]]
+     if source is None:
+         status, eligible, recovered = "no_clean_detection", False, False
+     elif source["confidence"] < confidence:
+         status, eligible, recovered = "clean_below_recovery_confidence", False, False
+-    elif before and before["class_id"] == source["class_id"] and before["confidence"] >= confidence:
++    elif (before and before["class_id"] == source["class_id"] and before["confidence"] >= confidence
++          and all(item["class_id"] == source["class_id"] or item["confidence"] < before["confidence"]
++                  for item in object_candidates(poisoned, source, clean_shape, output_shape))):
+         status, eligible, recovered = "already_correct_before_filtering", False, False
+     else:
+         eligible = True
+-        recovered = bool(after and after["class_id"] == source["class_id"] and after["confidence"] >= confidence)
+-        status = "recovered" if recovered else "not_recovered"
++        recovered = bool(correct and correct["confidence"] >= confidence
++                         and all(item["confidence"] < correct["confidence"] for item in conflicts))
++        status = "recovered" if recovered else (
++            "conflicting_predictions" if correct and correct["confidence"] >= confidence else "not_recovered")
+     return {"status": status, "eligible": eligible, "recovered": recovered,
+             "source": source, "before": before, "after": after,
+-            "minimum_confidence": confidence, "minimum_iou": .3}
++            "minimum_confidence": confidence, "minimum_iou": .3,
++            "correct_label_candidate": correct, "overlapping_filtered_detections": candidates,
++            "rule": "clean label must meet confidence and outrank every different label overlapping the reference at IoU >= 0.30"}
++
++
++def verify_clean_reference(poisoned_image, clean_image, confirmed):
++    """Check prior exact RGB identities; otherwise record explicit user verification."""
++    clean_hash = hashlib.sha256(_png(clean_image)).hexdigest()
++    input_hash = hashlib.sha256(_png(poisoned_image)).hexdigest()
++    known_hashes = set()
++    for path in (ROOT / "data/restored").glob("*.json"):
++        try:
++            log = json.loads(path.read_text(encoding="utf-8"))
++            if log.get("input_sha256") == input_hash and log.get("clean_reference_sha256"):
++                known_hashes.add(log["clean_reference_sha256"])
++        except (OSError, ValueError):
++            continue
++    matched = clean_hash in known_hashes
++    verified = bool(confirmed and (matched or not known_hashes))
++    return {"verified": verified, "user_confirmed": bool(confirmed), "clean_sha256": clean_hash,
++            "poisoned_sha256": input_hash, "prior_log_hash_match": matched,
++            "known_clean_hashes": sorted(known_hashes),
++            "method": "prior_log_hash_and_user_confirmation" if matched else "user_confirmation_only"}
++
++
++def _save_reference(image):
++    png = _png(image)
++    digest = hashlib.sha256(png).hexdigest()
++    path = ROOT / "data/restored/references" / f"{digest}.png"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    try:
++        with path.open("xb") as output:
++            output.write(png)
++    except FileExistsError:
++        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
++            raise ValueError("Stored reference hash mismatch; existing file was left untouched.")
++    return {"sha256": digest, "path": path.relative_to(ROOT).as_posix()}
+ 
+ 
+ def _json(value):
+@@ -73,20 +140,31 @@
+ 
+ 
+ def run_pipeline(poisoned_image, clean_image, poisoned_detection, clean_detection,
+-                 reference, alignment_log, operations, confidence, predict):
++                 reference, alignment_log, operations, confidence, predict,
++                 verification=None, reference_detection=None):
+     result = process_image(poisoned_image, operations)
+     detection = predict(result["image"])
+     result.update(detection=detection)
++    verified = bool(clean_image is not None and verification and verification["verified"])
+     result["assessment"] = recovery_assessment(
+         clean_detection["predictions"] if clean_detection else [], poisoned_detection["predictions"],
+         detection["predictions"], clean_image.shape if clean_image is not None else poisoned_image.shape,
+         poisoned_image.shape, confidence,
+-    ) if clean_image is not None else None
+-    result["metrics"] = calculate_attack_metrics(reference, result["image"]) if reference is not None and min(reference.shape[:2]) >= 7 else None
++    ) if verified else None
++    result["metrics"] = calculate_attack_metrics(reference, result["image"]) if verified and reference is not None and min(reference.shape[:2]) >= 7 else None
++    source = result["assessment"]["source"] if result["assessment"] else None
++    resized_match = strongest_object(reference_detection["predictions"], source, clean_image.shape,
++                                     poisoned_image.shape) if source and reference_detection else None
++    baseline_stable = bool(resized_match and resized_match["class_id"] == source["class_id"]
++                           and resized_match["confidence"] >= confidence) if source and reference_detection else None
+     result["log"].update({
+         "detector": {"model": "yolov8n.pt", "confidence_threshold": .25, "service": "existing predict/detect_image"},
+         "clean_reference_sha256": hashlib.sha256(_png(clean_image)).hexdigest() if clean_image is not None else None,
+         "clean_reference_alignment": alignment_log,
++        "clean_verification": verification,
++        "aligned_clean_predictions": reference_detection["predictions"] if reference_detection else None,
++        "baseline_stable_at_processing_size": baseline_stable,
++        "evaluation_version": "dominant-overlapping-label-v2",
+         "clean_predictions": clean_detection["predictions"] if clean_detection else None,
+         "poisoned_predictions": poisoned_detection["predictions"],
+         "filtered_predictions": detection["predictions"],
+@@ -95,6 +173,10 @@
+         "evaluation_sample_count": 1 if result["assessment"] and result["assessment"]["eligible"] else 0,
+     })
+     try:
++        result["log"]["input_image"] = _save_reference(poisoned_image)
++        if verified:
++            result["log"]["clean_image"] = _save_reference(clean_image)
++            result["log"]["metric_reference_image"] = _save_reference(reference)
+         result["name"] = _save_result(result)
+     except OSError as exc:
+         result["name"] = result["log"]["run_id"]
+@@ -121,7 +203,13 @@
+         "Clean label": source["label"] if source else None,
+         "Matched filtered label": after["label"] if after else None,
+         "Confidence": after["confidence"] if after else None,
+-        "Status": assessment["status"] if assessment else "clean_reference_required",
++        "Top detection": result["detection"]["predictions"][0]["label"] if result["detection"]["predictions"] else None,
++        "Top confidence": result["detection"]["predictions"][0]["confidence"] if result["detection"]["predictions"] else None,
++        "All detections": "; ".join(f"{item['label']} {item['confidence']:.1%}" for item in result["detection"]["predictions"]),
++        "Reference IoU": after["reference_iou"] if after else None,
++        "Recovery success": assessment["recovered"] if assessment and assessment["eligible"] else None,
++        "Clean baseline stable at processing size": result["log"].get("baseline_stable_at_processing_size"),
++        "Status": assessment["status"] if assessment else "verified_clean_reference_required",
+         "Eligible images": int(bool(assessment and assessment["eligible"])),
+         "Recovery rate (%)": (100 if assessment["recovered"] else 0) if assessment and assessment["eligible"] else None,
+         "SSIM to clean": metrics["ssim"] if metrics else None,
+@@ -135,6 +223,33 @@
+     st.caption("Java filtering with the existing YOLO detector. Upload a poisoned image and its matching clean original for recovery evaluation.")
+     poisoned_upload = st.file_uploader("Poisoned image", type=["jpg", "jpeg", "png", "webp", "bmp"], key="restoration_poisoned")
+     clean_upload = st.file_uploader("Matching clean original (required for recovery and SSIM)", type=["jpg", "jpeg", "png", "webp", "bmp"], key="restoration_clean")
++    clean_preview = None
++    confirmed = False
++    if clean_upload is not None:
++        clean_key = hashlib.sha256(clean_upload.getvalue()).hexdigest()
++        try:
++            cached = st.session_state.get("restoration_clean_preview")
++            if cached is None or cached["key"] != clean_key:
++                with st.spinner("Verifying the clean YOLO baseline..."):
++                    clean_pixels = load_image(clean_upload.getvalue())
++                    cached = {"key": clean_key, "image": clean_pixels, "detection": predict(clean_pixels)}
++                    st.session_state["restoration_clean_preview"] = cached
++            clean_preview = cached
++            with st.expander("Verify clean original and baseline", expanded=True):
++                st.image(cached["detection"]["annotated"], caption="Clean original: genuine YOLO detections", use_container_width=True)
++                display_detections(cached["detection"]["predictions"])
++                st.caption(f"Decoded RGB PNG SHA-256: {hashlib.sha256(_png(cached['image'])).hexdigest()}")
++                if cached["detection"]["predictions"]:
++                    source = max(cached["detection"]["predictions"], key=lambda item: item["confidence"])
++                    pair_key = hashlib.sha256(poisoned_upload.getvalue()).hexdigest() if poisoned_upload else "none"
++                    confirmed = st.checkbox(
++                        f"I confirm this is the exact clean original and its reference label {source['label']} ({source['confidence']:.1%}) is correct.",
++                        key=f"restoration_verified_{clean_key}_{pair_key}",
++                    )
++                else:
++                    st.warning("No clean reference object was detected. Recovery cannot be verified.")
++        except Exception as exc:
++            st.error(f"Could not verify the clean original: {exc}")
+     operations = st.multiselect("Operations in execution order", OPERATIONS, default=["gaussian"], key="restoration_operations")
+     st.caption("Selection order is execution order. For contours, select Sobel or Laplacian, then opening, then closing. Edge maps are diagnostic outputs and may not restore YOLO detection.")
+     settings = st.columns(3)
+@@ -142,13 +257,13 @@
+     sigma = settings[1].number_input("Gaussian sigma", min_value=.1, max_value=10., value=1., step=.1, key="restoration_sigma")
+     morphology = settings[2].selectbox("Opening/closing kernel size", [1, 3, 5, 7, 9], index=1, key="restoration_morphology")
+     confidence = st.slider("Minimum recovery confidence", min_value=.25, max_value=1., value=.25, step=.05, key="restoration_confidence")
+-    st.caption("Detection remains at 25%. The highest-confidence clean detection is the reference object; confirm its label is correct. Recovery requires that label on the matching object (IoU ≥ 0.30) at this confidence. An already-correct poisoned detection is excluded from recovery rate. Use the same scene and crop for both uploads.")
+-    apply = st.button("Apply Defensive Restoration", disabled=poisoned_upload is None or not operations, type="primary")
+-    sweep = st.button("Run parameter sweep", disabled=poisoned_upload is None or clean_upload is None)
+-    st.caption("Sweep: Gaussian kernels 3, 5, 7 × sigma 0.5, 1.0, 1.5; median windows 3, 5, 7 (12 pipelines). Rates use this one image pair, so each eligible result is 0% or 100%. Best point: recovered label first, then highest SSIM to clean. No recovery guarantee.")
++    st.caption("Detection and NMS settings stay unchanged. Recovery requires the verified clean label to outrank every different label overlapping the original object at IoU ≥ 0.30, and meet this confidence. All genuine detections remain visible. An already-correct input is excluded from recovery rate.")
++    apply = st.button("Apply Defensive Restoration", disabled=poisoned_upload is None or not operations or (clean_upload is not None and not confirmed), type="primary")
++    sweep = st.button("Run parameter sweep", disabled=poisoned_upload is None or not confirmed)
++    st.caption("Automatic sweep: Gaussian kernels 3, 5, 7, 9 × sigma 0.5, 1.0, 1.5, 2.0; median windows 3, 5, 7, 9, 11, 15 (22 pipelines). Each eligible row uses one image pair (0% or 100%). Best point: genuine recovery, then highest SSIM. No recovery guarantee.")
+     key = (hashlib.sha256(poisoned_upload.getvalue()).hexdigest() if poisoned_upload else None,
+            hashlib.sha256(clean_upload.getvalue()).hexdigest() if clean_upload else None,
+-           tuple(operations), kernel, sigma, morphology, confidence)
++           tuple(operations), kernel, sigma, morphology, confidence, confirmed, "dominant-overlapping-label-v2")
+     if st.session_state.get("restoration_key") != key:
+         st.session_state.pop("restoration_results", None)
+         st.session_state.pop("restoration_context", None)
+@@ -159,25 +274,30 @@
+         try:
+             with st.spinner("Running Java pipelines and existing YOLO detection..."):
+                 poisoned_image = load_image(poisoned_upload.getvalue())
+-                clean_image = load_image(clean_upload.getvalue()) if clean_upload else None
++                clean_image = clean_preview["image"] if clean_preview else None
+                 poisoned_detection = predict(poisoned_image)
+-                clean_detection = predict(clean_image) if clean_image is not None else None
++                clean_detection = clean_preview["detection"] if clean_preview else None
++                verification = verify_clean_reference(poisoned_image, clean_image, confirmed) if clean_image is not None else None
++                if verification and not verification["verified"]:
++                    st.error("This clean image does not match the original-image hashes in earlier logs for this input. Upload the exact original; recovery and SSIM were not evaluated.")
++                    return
+                 reference, alignment_log = clean_image, None
++                reference_detection = clean_detection
+                 if clean_image is not None and clean_image.shape != poisoned_image.shape:
+                     alignment = process_image(clean_image, [{"operation": "resize", "width": poisoned_image.shape[1], "height": poisoned_image.shape[0]}])
+                     reference, alignment_log = alignment["image"], alignment["log"]
+-                pipelines = (
+-                    [[{"operation": "gaussian", "kernel_size": size, "sigma": value}] for size in (3, 5, 7) for value in (.5, 1., 1.5)]
+-                    + [[{"operation": "median", "kernel_size": size}] for size in (3, 5, 7)]
+-                ) if sweep else [[{"operation": name, "kernel_size": morphology if name in ("opening", "closing") else kernel, "sigma": sigma} for name in operations]]
++                    reference_detection = predict(reference)
++                pipelines = SWEEP_PIPELINES if sweep else [[{"operation": name, "kernel_size": morphology if name in ("opening", "closing") else kernel, "sigma": sigma} for name in operations]]
+                 results = []
+                 progress = st.progress(0.)
+                 st.session_state["restoration_context"] = {"clean": clean_image, "poisoned": poisoned_image,
+                     "clean_detection": clean_detection, "poisoned_detection": poisoned_detection, "sweep": sweep,
+-                    "aligned": alignment_log is not None}
++                    "aligned": alignment_log is not None, "verification": verification,
++                    "reference_detection": reference_detection}
+                 for index, pipeline in enumerate(pipelines):
+                     result = run_pipeline(poisoned_image, clean_image, poisoned_detection, clean_detection,
+-                                          reference, alignment_log, pipeline, confidence, predict)
++                                          reference, alignment_log, pipeline, confidence, predict,
++                                          verification=verification, reference_detection=reference_detection)
+                     results.append(result)
+                     # Keep completed runs reviewable even if a later pipeline fails.
+                     st.session_state["restoration_results"] = results.copy()
+@@ -190,7 +310,14 @@
+         return
+     context = st.session_state["restoration_context"]
+     if context["aligned"]:
+-        st.info("For SSIM/PSNR only, Java bilinear resizing aligned the clean reference to the poisoned image dimensions. Clean YOLO detection uses its original pixels. Reference alignment is recorded in the log.")
++        st.info("Java bilinear resizing aligned the verified clean reference for SSIM/PSNR. Native clean detection and a separate detection of the aligned clean image are both retained, so resize effects can be inspected.")
++    if context.get("verification"):
++        st.caption("Clean verification: " + context["verification"]["method"] + ". This confirms the supplied baseline; it is not automatic proof of attack provenance.")
++    if any(result["log"].get("baseline_stable_at_processing_size") is False for result in results):
++        st.warning("Resizing the clean original already changes its dominant object label or lowers it below the recovery confidence. Recovery below is relative to the verified native clean label; the original error cannot be attributed solely to poisoning.")
++        with st.expander("Clean baseline at processing size: all detections"):
++            st.image(context["reference_detection"]["annotated"], use_container_width=True)
++            display_detections(context["reference_detection"]["predictions"])
+     rows = [_row(result) for result in results]
+     st.dataframe(rows, hide_index=True, use_container_width=True)
+     eligible = [result for result in results if result["assessment"] and result["assessment"]["eligible"] and result["metrics"]]
+@@ -200,6 +327,8 @@
+             st.success(f"Best measured operating point: {_row(best)['Pipeline']} {_row(best)['Parameters']} (SSIM {best['metrics']['ssim']:.4f}). Single-pair result.")
+         else:
+             st.warning("None of the tested parameters recovered the matching clean label. No successful operating point was found.")
++    elif context["sweep"]:
++        st.info("No eligible recovery comparison is available. Check clean baseline confidence and whether the input was already correctly detected.")
+     report = {"schema_version": 1, "sample_pairs": int(context["clean"] is not None), "runs": [result["log"] for result in results]}
+     st.download_button("Download filter logs (JSON)", json.dumps(_json(report), indent=2, allow_nan=False), "mdip_restoration_logs.json", "application/json")
+     csv_buffer = io.StringIO()
+--- a/tests/test_restoration.py
++++ b/tests/test_restoration.py
+@@ -6,13 +6,14 @@
+ import shutil
+ import unittest
+ from unittest.mock import patch
++from uuid import uuid4
+ 
+ import numpy as np
+ from streamlit.testing.v1 import AppTest
+ from streamlit.testing.v1.element_tree import FileUploader
+ 
+ from src.java_restoration import process_image
+-from src.restoration_ui import matching_object, recovery_assessment
++from src.restoration_ui import SWEEP_PIPELINES, matching_object, recovery_assessment, verify_clean_reference, _png
+ from src.utils import load_image
+ 
+ 
+@@ -47,6 +48,59 @@
+         match = detection()
+         unrelated = detection(7, .99, (20, 20, 30, 30))
+         self.assertIs(matching_object([unrelated, match], source, (4, 16, 3), (8, 8, 3)), match)
++
++    def test_weaker_car_box_does_not_override_stronger_overlapping_truck(self):
++        car = detection(2, .48, (2.1, 2, 6, 6))
++        truck = detection(7, .88)
++        predictions = [truck, car]
++        result = self.assess([detection(7)], predictions)
++        self.assertFalse(result["recovered"])
++        self.assertEqual(result["status"], "conflicting_predictions")
++        self.assertEqual(result["after"]["label"], "truck")
++        self.assertEqual(result["correct_label_candidate"]["confidence"], .48)
++        self.assertEqual(len(result["overlapping_filtered_detections"]), 2)
++        self.assertEqual(predictions, [truck, car])  # Evaluation must preserve raw detections.
++
++    def test_confidence_tie_is_ambiguous_and_unrelated_box_does_not_block_recovery(self):
++        self.assertFalse(self.assess([detection(7)], [detection(2, .8), detection(7, .8)])["recovered"])
++        self.assertTrue(self.assess([detection(2, .8), detection(7, .8)], [detection(2, .9)])["eligible"])
++        result = self.assess([detection(7)], [detection(2, .8), detection(7, .99, (20, 20, 30, 30))])
++        self.assertTrue(result["recovered"])
++
++    def test_poisoned_weak_car_is_not_already_correct_when_truck_dominates(self):
++        result = self.assess([detection(2, .4), detection(7, .9)], [detection(2, .8)])
++        self.assertTrue(result["eligible"])
++        self.assertTrue(result["recovered"])
++
++    def test_sweep_covers_large_median_windows_and_gaussian_variation(self):
++        self.assertEqual(len(SWEEP_PIPELINES), 22)
++        self.assertIn([{"operation": "median", "kernel_size": 15}], SWEEP_PIPELINES)
++        gaussian = [pipeline[0] for pipeline in SWEEP_PIPELINES if pipeline[0]["operation"] == "gaussian"]
++        self.assertEqual({item["kernel_size"] for item in gaussian}, {3, 5, 7, 9})
++        self.assertEqual({item["sigma"] for item in gaussian}, {.5, 1., 1.5, 2.})
++
++    def test_clean_confirmation_and_exact_prior_hash_are_required(self):
++        folder = ROOT / "tests" / f"verification_{uuid4().hex}"
++        logs = folder / "data/restored"
++        logs.mkdir(parents=True)
++        clean = np.full((8, 8, 3), 100, np.uint8)
++        poisoned = clean + 1
++        known = {"input_sha256": hashlib.sha256(_png(poisoned)).hexdigest(),
++                 "clean_reference_sha256": hashlib.sha256(_png(clean)).hexdigest()}
++        try:
++            (logs / "prior.json").write_text(json.dumps(known))
++            with patch("src.restoration_ui.ROOT", folder):
++                self.assertFalse(verify_clean_reference(poisoned, clean, False)["verified"])
++                verified = verify_clean_reference(poisoned, clean, True)
++                self.assertTrue(verified["verified"])
++                self.assertTrue(verified["prior_log_hash_match"])
++                self.assertFalse(verify_clean_reference(poisoned, clean + 2, True)["verified"])
++                self.assertEqual(verify_clean_reference(poisoned + 2, clean, True)["method"], "user_confirmation_only")
++        finally:
++            (logs / "prior.json").unlink()
++            logs.rmdir()
++            logs.parent.rmdir()
++            folder.rmdir()
+ 
+ 
+ @unittest.skipUnless(shutil.which("java") and shutil.which("javac"), "Requires JDK 17+")
+@@ -98,6 +152,8 @@
+         clean_bytes = (ROOT / "data/clean/car.jpg").read_bytes()
+         app.get("file_uploader")[0].upload("poisoned.jpg", clean_bytes, "image/jpeg")
+         app.get("file_uploader")[1].upload("clean.jpg", clean_bytes, "image/jpeg").run()
++        self.assertTrue(app.button[1].disabled)
++        app.checkbox[0].check().run()
+         app.multiselect(key="restoration_operations").set_value(["gaussian", "sobel", "opening", "closing"]).run()
+         created = []
+         attack_output = None
+@@ -121,22 +177,30 @@
+             app.radio(key="workspace").set_value("Defensive Restoration").run()
+             app.get("file_uploader")[0].upload("poisoned.png", attack["download"], "image/png")
+             app.get("file_uploader")[1].upload("clean.jpg", clean_bytes, "image/jpeg").run()
++            app.checkbox[0].check().run()
+             app.button[1].click().run()
+             self.healthy(app)
+             results = app.session_state["restoration_results"]
+             created.extend(item["name"] for item in results)
+-            self.assertEqual(len(results), 12)
++            self.assertEqual(len(results), 22)
+             for item in results:
+                 self.assertIsNotNone(item["metrics"])
+                 self.assertTrue(item["assessment"]["eligible"])
+                 self.assertEqual(item["assessment"]["recovered"], bool(
+-                    item["assessment"]["after"] and item["assessment"]["after"]["class_id"] == 2
+-                    and item["assessment"]["after"]["confidence"] >= .25))
++                    item["assessment"]["correct_label_candidate"]
++                    and item["assessment"]["correct_label_candidate"]["confidence"] >= .25
++                    and all(p["confidence"] < item["assessment"]["correct_label_candidate"]["confidence"]
++                            for p in item["assessment"]["overlapping_filtered_detections"] if p["class_id"] != 2)))
+                 self.assertIsNotNone(item["log"]["clean_reference_alignment"])
+                 log_file = ROOT / "data/restored" / f"{item['name']}.json"
+                 saved = json.loads(log_file.read_text(encoding="utf-8"))
+                 self.assertEqual(saved["filtered_predictions"], item["detection"]["predictions"])
+                 self.assertEqual(saved["detector"]["confidence_threshold"], .25)
++                self.assertTrue(saved["clean_verification"]["verified"])
++                self.assertTrue((ROOT / saved["clean_image"]["path"]).is_file())
++                self.assertTrue((ROOT / saved["input_image"]["path"]).is_file())
++                self.assertEqual(saved["clean_image"]["sha256"], hashlib.sha256(_png(load_image(clean_bytes))).hexdigest())
++                self.assertIsNotNone(saved["aligned_clean_predictions"])
+             # A parameter change invalidates stale results without touching Part 1.
+             app.selectbox(key="restoration_kernel").set_value(5).run()
+             self.assertNotIn("restoration_results", app.session_state)
+--- a/java-restoration/README.md
++++ b/java-restoration/README.md
+@@ -9,11 +9,15 @@
+ 
+ 1. Start the existing app with `.\.venv\Scripts\python.exe -m streamlit run app.py`.
+ 2. Select **Defensive Restoration** in the existing workspace selector.
+-3. Upload a poisoned image and its matching clean original. Filtering also works
+-   without a clean reference, but recovery/SSIM cannot be evaluated in that case.
++3. Upload a poisoned image and its matching clean original. Inspect the genuine
++   clean YOLO baseline and confirm that this is the exact original and its label
++   is correct. Prior filter logs are checked for matching RGB image hashes;
++   mismatched originals are rejected before recovery/SSIM evaluation. For a new
++   pair without prior hashes, verification is explicitly user confirmation only.
++   Filtering also works without a clean reference, without recovery/SSIM claims.
+ 4. Choose operations in execution order and their parameters, then apply them.
+    For contours, try Gaussian or median → Sobel or Laplacian → opening → closing.
+-5. **Run parameter sweep** compares 12 denoising configurations. Download the CSV,
++5. **Run parameter sweep** compares 22 denoising configurations. Download the CSV,
+    ordered JSON logs, and individual filtered PNGs. Each run also saves a uniquely
+    named PNG and JSON under `data/restored/`. Existing files are never overwritten.
+ 
+@@ -42,8 +46,8 @@
+ do not guarantee the true silhouette or successful YOLO recovery. Edge maps can
+ discard useful color/texture, so they are explicitly labeled diagnostic outputs.
+ 
+-The sweep evaluates Gaussian kernels {3,5,7} × sigma {0.5,1,1.5}, and median
+-windows {3,5,7}. It does not add the optional third baseline. Larger kernels or
++The sweep evaluates Gaussian kernels {3,5,7,9} × sigma {0.5,1,1.5,2}, and median
++windows {3,5,7,9,11,15}. It does not add the optional third baseline. Larger kernels or
+ sigma may remove adversarial detail but also destroy object detail.
+ 
+ ## Recovery and parameter selection
+@@ -52,13 +56,18 @@
+ native detection preprocessing and 25% detector threshold are reused unchanged.
+ The highest-confidence clean detection is the reference object: the user must
+ confirm that its clean label is correct. Predictions from the same scene/crop
+-are matched to its box using maximum IoU, with a minimum overlap of 0.30;
+-confidence breaks overlap ties. This is a correspondence heuristic, not tracking.
++are associated with its box using a minimum IoU of 0.30. The strongest-confidence
++overlapping detection represents the result; overlap breaks confidence ties.
++This is a correspondence heuristic, not tracking.
+ When dimensions differ, reference-box x/y coordinates are scaled independently.
+ 
+-Recovery means that the matching filtered detection has the clean class ID and
+-meets the selected confidence (default 25%, adjustable upward without changing
+-the detector threshold). Missing matches and wrong labels fail. Clean references
++Recovery means that a spatially corresponding clean-class detection meets the
++selected confidence and outranks every overlapping different-class detection.
++A confidence tie is ambiguous. A weaker car box cannot override a stronger truck
++box merely because its coordinates overlap slightly better. This affects only
++Part 2 evaluation, not YOLO/NMS output. All raw detections remain visible, including
++wrong labels. The confidence defaults to 25%, adjustable upward without changing
++the detector threshold. Missing matches and wrong labels fail. Clean references
+ below the selected confidence and poisoned detections already meeting the clean
+ label/confidence are excluded from the recovery denominator. The full status,
+ before/after matches, thresholds and predictions remain in each log.
+@@ -70,8 +79,12 @@
+ the highest SSIM to the clean original. Best-on-one-pair is not a general optimum.
+ 
+ SSIM and PSNR reuse `calculate_attack_metrics`. If clean/poisoned sizes differ,
+-Java bilinear resizing aligns the clean reference **for metrics only**; its log
+-is nested in each filter log. Clean detection still uses native pixels. Inputs
++Java bilinear resizing aligns the clean reference for metrics; its log is nested
++in each filter log. A separate inference on this aligned clean reference exposes
++resize-induced baseline changes. Native clean inference remains unchanged.
++An unstable resized baseline produces a warning; recovery can still be measured
++against the verified native label, but cannot establish that poisoning alone
++caused the initial error. Inputs
+ must have the same scene and crop; resizing cannot align unrelated images. SSIM
+ is unavailable below 7×7 pixels. Infinite PSNR is represented by JSON null plus
+ an explicit `psnr_infinite` flag, keeping logs valid for future database import.
+@@ -85,6 +98,13 @@
+ The bridge adds clean-reference alignment, actual clean/poisoned/filtered YOLO
+ predictions, recovery assessment and metrics. JSON logs are flat run records with
+ nested operation records, ready for a future Part 3 importer; no database is used.
++Updated runs include `evaluation_version: dominant-overlapping-label-v2`, explicit
++clean verification, aligned-clean predictions, baseline stability and overlapping
++candidate IoUs. Old logs are preserved with their original evaluations.
++Exact clean, poisoned-input and aligned metric-reference RGB PNG snapshots are
++saved under `data/restored/references/<sha256>.png`. Logs store their paths and
++hashes for future lineage import. Existing reference files are verified and never
++overwritten. Pair provenance is not automatically proven by user confirmation.
+ 
+ ## Files and preservation
+ 
+@@ -111,6 +131,13 @@
+ the isolated `part2-ui.patch`. The ZIP excludes `.git`, `.venv` and `backups`.
+ 
+ ## Validation performed
++
++The updated 22-configuration sweep and verified-baseline UI passed **45 Python
++tests**, including the original 32 tests, on October 29, 2026. Output is in
++`results/part2_sweep_regression.log`. Added regressions cover stronger competing
++labels, confidence ties, unrelated boxes, verification of prior clean-image
++hashes, preservation of all predictions, saved reference snapshots and the
++expanded Gaussian/median ranges. The existing Java algorithms were unchanged.
+ 
+ On the supplied environment, the Java numerical harness passed **37 checks** and
+ the Python suite passed **40 tests**, including all **32 original tests**. Tests

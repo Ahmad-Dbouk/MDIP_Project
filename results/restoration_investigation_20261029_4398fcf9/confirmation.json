@@ -1,0 +1,57 @@
+{
+  "fresh_model_median15_predictions": [
+    {
+      "class_id": 2,
+      "label": "car",
+      "confidence": 0.5550956130027771,
+      "bbox": [
+        49.12579345703125,
+        108.4638671875,
+        606.9470825195312,
+        521.0780639648438
+      ]
+    }
+  ],
+  "reproduces_sweep_predictions": true,
+  "gaussian3_sigma1_reproduces_saved_pixels": true,
+  "median3_max_same_class_iou": 0.12091018176575237,
+  "actual_nms_calls": [
+    {
+      "name": "clean_native",
+      "conf_thres": 0.25,
+      "iou_thres": 0.7,
+      "classes": null,
+      "agnostic": false,
+      "max_det": 300,
+      "end2end": false
+    },
+    {
+      "name": "clean_attack_size",
+      "conf_thres": 0.25,
+      "iou_thres": 0.7,
+      "classes": null,
+      "agnostic": false,
+      "max_det": 300,
+      "end2end": false
+    },
+    {
+      "name": "poisoned",
+      "conf_thres": 0.25,
+      "iou_thres": 0.7,
+      "classes": null,
+      "agnostic": false,
+      "max_det": 300,
+      "end2end": false
+    },
+    {
+      "name": "saved_median3",
+      "conf_thres": 0.25,
+      "iou_thres": 0.7,
+      "classes": null,
+      "agnostic": false,
+      "max_det": 300,
+      "end2end": false
+    }
+  ],
+  "measured_attack_linf_intensity_levels": 9
+}

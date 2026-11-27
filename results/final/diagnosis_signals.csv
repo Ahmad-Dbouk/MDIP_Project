@@ -1,0 +1,235 @@
+kind,key,method,eps_255,attack_success,detected,noise_sigma,hf_ratio,s2,s3,flips,s1_family,cluster_family,nearest_family,s1_blind,cluster_blind,nearest_blind
+clean,car,,,,car,0.0,0.00525,False,False,0.0,False,bus,0.4558,False,bus,0.4558
+clean,000000000025,,,,giraffe,1.261,0.07878,False,False,0.0,False,person,0.5669,False,person,0.5669
+clean,000000000030,,,,vase,0.0,0.00754,False,False,0.0,False,motorcycle,0.537,False,motorcycle,0.537
+clean,000000000034,,,,zebra,4.754,0.12569,True,False,0.0,False,cat,0.6368,False,cat,0.6368
+clean,000000000042,,,,teddy bear,0.741,0.00598,False,False,0.0,False,person,0.5633,False,person,0.5633
+clean,000000000071,,,,train,0.0,0.04823,False,False,0.0,False,car,0.6694,False,car,0.6694
+clean,000000000073,,,,motorcycle,2.522,0.11092,True,False,0.0,False,bus,0.6711,False,bus,0.6711
+clean,000000000081,,,,airplane,0.0,0.00739,False,False,0.0,False,bus,0.6078,False,bus,0.6078
+clean,000000000110,,,,person,0.741,0.01186,False,False,0.0,False,person,0.6587,False,person,0.6587
+clean,000000000136,,,,giraffe,0.085,0.00585,False,False,0.0,False,person,0.6482,False,person,0.6482
+clean,000000000151,,,,stop sign,0.741,0.15357,False,False,0.0,False,motorcycle,0.5386,False,motorcycle,0.5386
+clean,000000000154,,,,zebra,2.224,0.11045,False,False,0.0,False,train,0.509,False,train,0.509
+clean,000000000247,,,,car,0.0,0.02851,False,False,0.0,False,train,0.6694,False,train,0.6694
+clean,000000000349,,,,train,0.0,0.00434,False,False,0.0,False,bus,0.6413,False,bus,0.6413
+clean,000000000370,,,,person,0.0,0.00367,False,False,0.0,False,person,0.6587,False,person,0.6587
+clean,000000000400,,,,dog,0.741,0.00838,False,False,0.0,False,dog,0.7032,False,dog,0.7032
+clean,000000000436,,,,person,0.0,0.00447,False,False,0.0,False,person,0.5791,False,person,0.5791
+clean,000000000459,,,,person,0.0,0.00481,False,False,0.0,False,person,0.5429,False,person,0.5429
+clean,000000000471,,,,bus,0.0,0.01628,False,False,0.0,False,airplane,0.6078,False,airplane,0.6078
+clean,000000000502,,,,bear,0.741,0.08206,False,False,0.0,False,motorcycle,0.6613,False,motorcycle,0.6613
+clean,000000000532,,,,bus,0.0,0.06,False,False,0.0,False,train,0.6413,False,train,0.6413
+clean,000000000575,,,,cat,6.06,0.24977,True,False,0.0,False,zebra,0.6368,False,zebra,0.6368
+clean,000000000581,,,,dog,0.657,0.00372,False,False,0.0,False,dog,0.7032,False,dog,0.7032
+clean,000000000629,,,,motorcycle,1.62,0.05125,False,False,0.0,False,dog,0.6837,False,dog,0.6837
+clean,000000000641,,,,bus,0.0,0.03654,False,False,0.0,False,motorcycle,0.6711,False,motorcycle,0.6711
+clean,000000000643,,,,tv,0.085,0.00763,False,False,0.0,False,car,0.6533,False,car,0.6533
+poisoned,car,fgsm,2.0,False,car,0.169,0.00542,False,False,0.0,False,car,0.9907,False,bus,0.4556
+poisoned,car,fgsm,4.0,False,car,0.338,0.0058,False,False,0.0,False,car,0.9817,False,bus,0.4579
+poisoned,car,fgsm,8.0,False,car,0.676,0.00724,False,False,0.0,False,car,0.9572,False,bus,0.4633
+poisoned,car,fgsm,16.0,False,car,1.352,0.01284,False,False,0.0,False,car,0.8791,False,bus,0.4644
+poisoned,car,pgd,2.0,True,potted plant,0.222,0.00537,False,True,3.0,True,car,0.9933,False,bus,0.4564
+poisoned,car,pgd,4.0,True,potted plant,0.564,0.00557,False,True,3.0,True,car,0.9863,False,bus,0.4563
+poisoned,car,pgd,8.0,True,potted plant,1.245,0.00614,False,True,3.0,True,car,0.979,False,bus,0.458
+poisoned,car,pgd,16.0,True,potted plant,2.893,0.00736,True,True,3.0,True,car,0.9623,False,bus,0.4619
+poisoned,000000000025,fgsm,2.0,False,giraffe,2.021,0.07901,False,False,0.0,False,giraffe,0.9896,False,person,0.5653
+poisoned,000000000025,fgsm,4.0,False,giraffe,3.481,0.07983,True,False,0.0,False,giraffe,0.9729,False,person,0.562
+poisoned,000000000025,fgsm,8.0,False,giraffe,5.64,0.08323,True,False,0.0,False,giraffe,0.9339,False,person,0.5526
+poisoned,000000000025,fgsm,16.0,False,giraffe,8.814,0.09689,True,False,1.0,False,giraffe,0.8444,False,person,0.5864
+poisoned,000000000025,pgd,2.0,True,potted plant,1.749,0.07898,False,True,3.0,True,giraffe,0.9919,False,person,0.5667
+poisoned,000000000025,pgd,4.0,True,potted plant,2.579,0.0793,True,True,3.0,True,giraffe,0.9858,False,person,0.5654
+poisoned,000000000025,pgd,8.0,True,potted plant,4.2,0.08062,True,True,3.0,True,giraffe,0.9767,False,person,0.5652
+poisoned,000000000025,pgd,16.0,True,potted plant,7.192,0.08517,True,True,3.0,True,giraffe,0.9588,False,person,0.5632
+poisoned,000000000030,fgsm,2.0,False,vase,0.549,0.00781,False,True,2.0,False,vase,0.9843,False,motorcycle,0.5393
+poisoned,000000000030,fgsm,4.0,False,vase,0.741,0.00864,False,False,1.0,False,vase,0.9638,False,motorcycle,0.5478
+poisoned,000000000030,fgsm,8.0,False,vase,1.352,0.01197,False,False,1.0,False,vase,0.9157,False,motorcycle,0.5608
+poisoned,000000000030,fgsm,16.0,False,,2.62,0.02489,True,False,,False,vase,0.8228,False,motorcycle,0.5889
+poisoned,000000000030,pgd,2.0,True,potted plant,0.665,0.00772,False,False,1.0,True,vase,0.9891,False,motorcycle,0.5383
+poisoned,000000000030,pgd,4.0,True,potted plant,1.495,0.00801,False,False,0.0,True,vase,0.9855,False,motorcycle,0.5391
+poisoned,000000000030,pgd,8.0,True,potted plant,2.941,0.00939,True,False,1.0,True,vase,0.9711,False,motorcycle,0.5448
+poisoned,000000000030,pgd,16.0,True,potted plant,5.822,0.01392,True,False,0.0,True,vase,0.9445,False,motorcycle,0.5532
+poisoned,000000000034,fgsm,2.0,False,zebra,4.8,0.12614,True,False,0.0,False,zebra,0.9917,False,cat,0.6383
+poisoned,000000000034,fgsm,4.0,False,zebra,5.391,0.1273,True,False,0.0,False,zebra,0.9823,False,cat,0.6433
+poisoned,000000000034,fgsm,8.0,False,zebra,7.244,0.13172,True,False,0.0,False,zebra,0.9551,False,cat,0.6536
+poisoned,000000000034,fgsm,16.0,False,zebra,11.162,0.14847,True,False,0.0,False,zebra,0.8921,False,cat,0.665
+poisoned,000000000034,pgd,2.0,False,potted plant,4.807,0.12604,True,True,3.0,True,zebra,0.9916,False,cat,0.6377
+poisoned,000000000034,pgd,4.0,True,potted plant,4.98,0.12652,True,True,3.0,True,zebra,0.9863,False,cat,0.6406
+poisoned,000000000034,pgd,8.0,True,potted plant,5.96,0.12822,True,True,3.0,True,zebra,0.9783,False,cat,0.6465
+poisoned,000000000034,pgd,16.0,True,potted plant,8.472,0.13391,True,True,3.0,True,zebra,0.9609,False,cat,0.6513
+poisoned,000000000042,fgsm,2.0,False,chair,1.084,0.00629,False,False,0.0,True,teddy bear,0.9875,False,person,0.5635
+poisoned,000000000042,fgsm,4.0,False,chair,1.781,0.00721,False,False,0.0,True,teddy bear,0.978,False,person,0.5656
+poisoned,000000000042,fgsm,8.0,False,cat,2.965,0.01089,True,True,2.0,True,teddy bear,0.9451,False,person,0.5713
+poisoned,000000000042,fgsm,16.0,False,chair,5.082,0.02527,True,True,2.0,True,teddy bear,0.8803,False,person,0.5866
+poisoned,000000000042,pgd,2.0,True,potted plant,0.955,0.00614,False,True,3.0,True,teddy bear,0.9897,False,person,0.5644
+poisoned,000000000042,pgd,4.0,True,potted plant,1.438,0.00649,False,True,3.0,True,teddy bear,0.9831,False,person,0.567
+poisoned,000000000042,pgd,8.0,True,potted plant,2.547,0.00765,True,True,2.0,True,teddy bear,0.9722,False,person,0.569
+poisoned,000000000042,pgd,16.0,True,potted plant,4.805,0.01129,True,True,2.0,True,teddy bear,0.9466,False,person,0.5797
+poisoned,000000000071,fgsm,2.0,False,train,0.338,0.04852,False,False,0.0,False,train,0.974,False,car,0.6692
+poisoned,000000000071,fgsm,4.0,False,train,0.761,0.04949,False,False,0.0,False,train,0.9276,False,car,0.6756
+poisoned,000000000071,fgsm,8.0,False,train,2.89,0.05337,True,False,0.0,False,train,0.852,False,car,0.6635
+poisoned,000000000071,fgsm,16.0,False,train,5.189,0.06832,True,False,0.0,False,train,0.7492,False,car,0.6255
+poisoned,000000000071,pgd,2.0,False,potted plant,0.681,0.04841,False,True,3.0,True,train,0.9791,False,car,0.6681
+poisoned,000000000071,pgd,4.0,False,potted plant,1.436,0.04901,False,True,3.0,True,train,0.9708,False,car,0.6694
+poisoned,000000000071,pgd,8.0,False,potted plant,3.026,0.05075,True,True,3.0,True,train,0.9425,False,car,0.6759
+poisoned,000000000071,pgd,16.0,False,potted plant,6.254,0.05721,True,True,3.0,True,train,0.899,False,car,0.6652
+poisoned,000000000073,fgsm,2.0,False,bicycle,3.054,0.11121,True,False,0.0,True,motorcycle,0.986,False,bus,0.6709
+poisoned,000000000073,fgsm,4.0,False,bicycle,4.222,0.11199,True,False,0.0,True,motorcycle,0.9653,False,bus,0.6744
+poisoned,000000000073,fgsm,8.0,False,bicycle,6.962,0.11483,True,False,0.0,True,motorcycle,0.8931,False,bus,0.6844
+poisoned,000000000073,fgsm,16.0,False,,10.698,0.12529,True,False,,False,motorcycle,0.7229,False,bear,0.6191
+poisoned,000000000073,pgd,2.0,False,potted plant,2.788,0.11112,True,True,3.0,True,motorcycle,0.9904,False,bus,0.6711
+poisoned,000000000073,pgd,4.0,True,potted plant,3.497,0.11147,True,True,3.0,True,motorcycle,0.9875,False,bus,0.6716
+poisoned,000000000073,pgd,8.0,True,potted plant,4.776,0.11291,True,True,3.0,True,motorcycle,0.9643,False,bus,0.6753
+poisoned,000000000073,pgd,16.0,True,potted plant,8.252,0.11775,True,True,3.0,True,motorcycle,0.9482,False,bus,0.6836
+poisoned,000000000081,fgsm,2.0,False,airplane,0.639,0.00775,False,False,0.0,False,airplane,0.9575,False,bus,0.6017
+poisoned,000000000081,fgsm,4.0,False,airplane,0.741,0.00885,False,False,0.0,False,airplane,0.9126,False,bus,0.5934
+poisoned,000000000081,fgsm,8.0,False,airplane,0.741,0.01325,False,False,0.0,False,airplane,0.8436,False,bus,0.5879
+poisoned,000000000081,fgsm,16.0,False,,0.741,0.03001,False,False,,False,airplane,0.7554,False,bus,0.5807
+poisoned,000000000081,pgd,2.0,True,potted plant,0.665,0.00761,False,True,3.0,True,airplane,0.9834,False,bus,0.6046
+poisoned,000000000081,pgd,4.0,True,potted plant,1.317,0.0082,False,True,3.0,True,airplane,0.9638,False,bus,0.6004
+poisoned,000000000081,pgd,8.0,True,potted plant,2.867,0.01022,True,True,2.0,True,airplane,0.9279,False,bus,0.5958
+poisoned,000000000081,pgd,16.0,True,potted plant,6.069,0.01601,True,True,3.0,True,airplane,0.8877,False,bus,0.5794
+poisoned,000000000110,fgsm,2.0,False,person,1.145,0.01216,False,False,0.0,False,person,0.9864,False,person,0.6616
+poisoned,000000000110,fgsm,4.0,False,person,1.921,0.01305,False,False,0.0,False,person,0.973,False,person,0.6647
+poisoned,000000000110,fgsm,8.0,False,person,3.53,0.01654,True,False,0.0,False,person,0.9357,False,person,0.6697
+poisoned,000000000110,fgsm,16.0,False,person,5.811,0.02995,True,False,0.0,False,person,0.8574,False,person,0.6601
+poisoned,000000000110,pgd,2.0,True,potted plant,1.039,0.01199,False,True,3.0,True,person,0.9897,False,person,0.6607
+poisoned,000000000110,pgd,4.0,True,potted plant,1.698,0.01229,False,True,3.0,True,person,0.9846,False,person,0.6613
+poisoned,000000000110,pgd,8.0,True,potted plant,3.128,0.0134,True,True,3.0,True,person,0.9692,False,person,0.6624
+poisoned,000000000110,pgd,16.0,True,potted plant,5.966,0.017,True,True,3.0,True,person,0.9474,False,person,0.6628
+poisoned,000000000136,fgsm,2.0,True,potted plant,0.741,0.00614,False,True,3.0,True,giraffe,0.9872,False,person,0.6484
+poisoned,000000000136,fgsm,4.0,True,potted plant,1.032,0.00707,False,False,0.0,True,giraffe,0.9712,False,person,0.652
+poisoned,000000000136,fgsm,8.0,True,potted plant,1.658,0.01078,False,False,0.0,True,giraffe,0.9202,False,person,0.659
+poisoned,000000000136,fgsm,16.0,False,potted plant,2.789,0.02522,True,True,2.0,True,giraffe,0.8273,False,person,0.6527
+poisoned,000000000136,pgd,2.0,True,potted plant,0.818,0.00603,False,True,3.0,True,giraffe,0.9875,False,person,0.6498
+poisoned,000000000136,pgd,4.0,True,potted plant,1.523,0.00639,False,False,0.0,True,giraffe,0.9858,False,person,0.6481
+poisoned,000000000136,pgd,8.0,True,potted plant,3.068,0.00745,True,True,3.0,True,giraffe,0.9764,False,person,0.6508
+poisoned,000000000136,pgd,16.0,True,potted plant,5.759,0.01186,True,False,0.0,True,giraffe,0.9334,False,person,0.6547
+poisoned,000000000151,fgsm,2.0,False,suitcase,1.225,0.15395,False,True,3.0,True,stop sign,0.9878,False,person,0.539
+poisoned,000000000151,fgsm,4.0,False,suitcase,2.176,0.1549,False,True,3.0,True,stop sign,0.9732,False,person,0.5423
+poisoned,000000000151,fgsm,8.0,False,suitcase,4.351,0.15841,True,True,3.0,True,stop sign,0.9383,False,person,0.5486
+poisoned,000000000151,fgsm,16.0,False,,8.636,0.17146,True,False,,False,stop sign,0.8502,False,person,0.5612
+poisoned,000000000151,pgd,2.0,True,potted plant,1.1,0.15382,False,True,3.0,True,stop sign,0.9907,False,motorcycle,0.5383
+poisoned,000000000151,pgd,4.0,True,person,1.825,0.15432,False,True,2.0,True,stop sign,0.9862,False,person,0.5391
+poisoned,000000000151,pgd,8.0,True,potted plant,3.208,0.15582,True,True,3.0,True,stop sign,0.9791,False,person,0.5393
+poisoned,000000000151,pgd,16.0,True,potted plant,5.712,0.16107,True,True,3.0,True,stop sign,0.9611,False,person,0.5469
+poisoned,000000000154,fgsm,2.0,False,zebra,2.575,0.11158,True,False,0.0,False,zebra,0.9792,False,train,0.5094
+poisoned,000000000154,fgsm,4.0,False,zebra,3.407,0.11492,True,False,0.0,False,zebra,0.9347,False,train,0.5068
+poisoned,000000000154,fgsm,8.0,False,zebra,4.974,0.1278,True,False,0.0,False,zebra,0.8254,False,stop sign,0.5096
+poisoned,000000000154,fgsm,16.0,False,zebra,7.413,0.17343,True,False,0.0,False,zebra,0.6956,False,stop sign,0.5315
+poisoned,000000000154,pgd,2.0,True,potted plant,2.353,0.11104,False,True,3.0,True,zebra,0.9855,False,train,0.5087
+poisoned,000000000154,pgd,4.0,True,potted plant,2.917,0.11261,True,True,3.0,True,zebra,0.9692,False,train,0.5094
+poisoned,000000000154,pgd,8.0,True,potted plant,4.21,0.11762,True,True,3.0,True,zebra,0.9513,False,train,0.5075
+poisoned,000000000154,pgd,16.0,True,potted plant,6.903,0.13611,True,True,3.0,True,zebra,0.895,False,train,0.5068
+poisoned,000000000247,fgsm,2.0,False,airplane,0.403,0.02876,False,False,0.0,True,car,0.984,False,train,0.6692
+poisoned,000000000247,fgsm,4.0,False,airplane,0.741,0.02957,False,False,0.0,True,car,0.9557,False,train,0.6623
+poisoned,000000000247,fgsm,8.0,False,airplane,1.261,0.03282,False,False,0.0,True,car,0.9063,False,train,0.6572
+poisoned,000000000247,fgsm,16.0,False,truck,1.483,0.04542,False,True,2.0,True,car,0.8238,False,train,0.6289
+poisoned,000000000247,pgd,2.0,True,potted plant,0.794,0.02866,False,True,3.0,True,car,0.9897,False,train,0.6698
+poisoned,000000000247,pgd,4.0,True,potted plant,1.493,0.02911,False,True,3.0,True,car,0.9809,False,train,0.6684
+poisoned,000000000247,pgd,8.0,True,potted plant,3.16,0.03025,True,True,3.0,True,car,0.9725,False,train,0.6667
+poisoned,000000000247,pgd,16.0,True,potted plant,6.087,0.03467,True,True,3.0,True,car,0.922,False,tv,0.6465
+poisoned,000000000349,fgsm,2.0,False,train,0.709,0.00454,False,False,0.0,False,train,0.9807,False,bus,0.6439
+poisoned,000000000349,fgsm,4.0,False,train,0.887,0.00512,False,False,0.0,False,train,0.9622,False,bus,0.6492
+poisoned,000000000349,fgsm,8.0,False,fire hydrant,1.483,0.00745,False,True,2.0,True,train,0.9047,False,bus,0.656
+poisoned,000000000349,fgsm,16.0,False,,2.704,0.01667,True,False,,False,train,0.7992,False,bus,0.641
+poisoned,000000000349,pgd,2.0,True,potted plant,0.665,0.00444,False,True,3.0,True,train,0.9884,False,bus,0.6414
+poisoned,000000000349,pgd,4.0,True,potted plant,1.314,0.00469,False,True,2.0,True,train,0.9788,False,bus,0.6442
+poisoned,000000000349,pgd,8.0,True,potted plant,2.667,0.0055,True,True,3.0,True,train,0.9607,False,bus,0.6466
+poisoned,000000000349,pgd,16.0,True,potted plant,5.188,0.0083,True,False,1.0,True,train,0.9306,False,bus,0.6503
+poisoned,000000000370,fgsm,2.0,False,person,0.741,0.00403,False,False,0.0,False,person,0.9853,False,person,0.6587
+poisoned,000000000370,fgsm,4.0,False,person,1.032,0.00509,False,False,0.0,False,person,0.9711,False,person,0.6618
+poisoned,000000000370,fgsm,8.0,False,person,2.06,0.00927,False,False,0.0,False,person,0.9378,False,person,0.6704
+poisoned,000000000370,fgsm,16.0,False,person,3.446,0.02528,True,False,1.0,False,person,0.8751,False,person,0.6744
+poisoned,000000000370,pgd,2.0,True,potted plant,0.741,0.00385,False,True,3.0,True,person,0.9887,False,person,0.6585
+poisoned,000000000370,pgd,4.0,True,potted plant,1.459,0.00428,False,True,3.0,True,person,0.9827,False,person,0.6598
+poisoned,000000000370,pgd,8.0,True,potted plant,2.951,0.00549,True,True,3.0,True,person,0.9709,False,person,0.6633
+poisoned,000000000370,pgd,16.0,True,potted plant,5.609,0.01009,True,True,3.0,True,person,0.9424,False,person,0.6693
+poisoned,000000000400,fgsm,2.0,False,bottle,1.483,0.00862,False,True,3.0,True,dog,0.9878,False,dog,0.7014
+poisoned,000000000400,fgsm,4.0,False,bottle,2.159,0.00932,False,True,2.0,True,dog,0.9717,False,dog,0.6989
+poisoned,000000000400,fgsm,8.0,False,bottle,3.145,0.0121,True,True,2.0,True,dog,0.9254,False,motorcycle,0.6879
+poisoned,000000000400,fgsm,16.0,False,,4.655,0.0229,True,False,,False,dog,0.818,False,motorcycle,0.6774
+poisoned,000000000400,pgd,2.0,False,chair,1.225,0.00851,False,True,3.0,True,dog,0.9911,False,dog,0.7026
+poisoned,000000000400,pgd,4.0,True,cat,1.721,0.00875,False,True,3.0,True,dog,0.986,False,dog,0.7002
+poisoned,000000000400,pgd,8.0,True,zebra,3.026,0.00974,True,True,3.0,True,dog,0.9707,False,dog,0.6983
+poisoned,000000000400,pgd,16.0,True,car,6.064,0.01314,True,True,3.0,True,dog,0.9424,False,dog,0.6915
+poisoned,000000000436,fgsm,2.0,False,person,0.741,0.00484,False,False,0.0,False,person,0.9859,False,person,0.5813
+poisoned,000000000436,fgsm,4.0,False,person,1.032,0.00593,False,False,0.0,False,person,0.9707,False,person,0.5859
+poisoned,000000000436,fgsm,8.0,False,person,1.483,0.01023,False,False,0.0,False,person,0.9406,False,person,0.5954
+poisoned,000000000436,fgsm,16.0,False,person,2.704,0.02671,True,False,0.0,False,person,0.8723,False,person,0.6152
+poisoned,000000000436,pgd,2.0,True,potted plant,0.749,0.00468,False,True,3.0,True,person,0.9887,False,person,0.5813
+poisoned,000000000436,pgd,4.0,True,potted plant,1.398,0.00515,False,True,3.0,True,person,0.9822,False,person,0.5823
+poisoned,000000000436,pgd,8.0,True,potted plant,2.873,0.00643,True,True,3.0,True,person,0.9739,False,person,0.5835
+poisoned,000000000436,pgd,16.0,True,potted plant,5.261,0.01133,True,True,3.0,True,person,0.9501,False,person,0.5882
+poisoned,000000000459,fgsm,2.0,False,person,0.741,0.00522,False,False,0.0,False,person,0.9806,False,person,0.5437
+poisoned,000000000459,fgsm,4.0,False,person,1.032,0.0064,False,False,0.0,False,person,0.9567,False,person,0.5485
+poisoned,000000000459,fgsm,8.0,False,person,1.483,0.01101,False,False,0.0,False,person,0.8879,False,person,0.5641
+poisoned,000000000459,fgsm,16.0,False,person,2.704,0.02836,True,False,0.0,False,person,0.8092,False,person,0.5828
+poisoned,000000000459,pgd,2.0,True,potted plant,0.834,0.00501,False,True,3.0,True,person,0.9876,False,person,0.5452
+poisoned,000000000459,pgd,4.0,True,potted plant,1.511,0.0055,False,True,3.0,True,person,0.9752,False,person,0.5474
+poisoned,000000000459,pgd,8.0,True,potted plant,2.98,0.00683,True,True,3.0,True,person,0.9535,False,person,0.5523
+poisoned,000000000459,pgd,16.0,True,potted plant,5.82,0.01151,True,True,3.0,True,person,0.9191,False,person,0.5615
+poisoned,000000000471,fgsm,2.0,False,bus,0.741,0.01656,False,False,0.0,False,bus,0.9868,False,airplane,0.6115
+poisoned,000000000471,fgsm,4.0,False,bus,0.741,0.01737,False,False,0.0,False,bus,0.9507,False,airplane,0.6236
+poisoned,000000000471,fgsm,8.0,False,bus,1.176,0.02057,False,False,0.0,False,bus,0.8918,False,airplane,0.6287
+poisoned,000000000471,fgsm,16.0,False,bus,1.544,0.03296,False,False,0.0,False,bus,0.7998,False,airplane,0.6171
+poisoned,000000000471,pgd,2.0,True,potted plant,0.701,0.01644,False,True,3.0,True,bus,0.9896,False,airplane,0.6085
+poisoned,000000000471,pgd,4.0,True,potted plant,1.366,0.01682,False,True,3.0,True,bus,0.9841,False,airplane,0.6081
+poisoned,000000000471,pgd,8.0,True,potted plant,2.86,0.01807,True,True,3.0,True,bus,0.9609,False,airplane,0.6132
+poisoned,000000000471,pgd,16.0,True,potted plant,5.801,0.02207,True,True,3.0,True,bus,0.916,False,airplane,0.6117
+poisoned,000000000502,fgsm,2.0,False,elephant,1.483,0.08227,False,True,3.0,True,bear,0.9845,False,motorcycle,0.6647
+poisoned,000000000502,fgsm,4.0,False,person,2.514,0.08294,True,False,0.0,True,bear,0.9657,False,motorcycle,0.6716
+poisoned,000000000502,fgsm,8.0,False,person,4.898,0.08563,True,False,0.0,True,bear,0.9194,False,motorcycle,0.6863
+poisoned,000000000502,fgsm,16.0,False,person,8.154,0.09621,True,False,1.0,False,bear,0.7773,False,motorcycle,0.6669
+poisoned,000000000502,pgd,2.0,False,potted plant,1.253,0.08221,False,True,3.0,True,bear,0.9896,False,motorcycle,0.664
+poisoned,000000000502,pgd,4.0,True,potted plant,1.928,0.08255,False,True,3.0,True,bear,0.979,False,motorcycle,0.665
+poisoned,000000000502,pgd,8.0,True,potted plant,3.675,0.084,True,True,3.0,True,bear,0.9712,False,motorcycle,0.6674
+poisoned,000000000502,pgd,16.0,True,potted plant,6.807,0.08933,True,True,2.0,True,bear,0.9423,False,motorcycle,0.6785
+poisoned,000000000532,fgsm,2.0,False,bus,0.612,0.06047,False,False,0.0,False,bus,0.9868,False,train,0.6406
+poisoned,000000000532,fgsm,4.0,False,bus,0.955,0.06132,False,False,0.0,False,bus,0.9703,False,bus,0.6392
+poisoned,000000000532,fgsm,8.0,False,bus,1.773,0.06419,False,False,0.0,False,bus,0.9147,False,train,0.6475
+poisoned,000000000532,fgsm,16.0,False,train,3.546,0.07457,True,True,3.0,False,bus,0.792,False,train,0.6339
+poisoned,000000000532,pgd,2.0,True,potted plant,0.443,0.06036,False,True,3.0,True,bus,0.9924,False,train,0.6412
+poisoned,000000000532,pgd,4.0,True,potted plant,0.883,0.06084,False,True,3.0,True,bus,0.9848,False,train,0.6423
+poisoned,000000000532,pgd,8.0,True,potted plant,1.922,0.06195,False,True,3.0,True,bus,0.969,False,train,0.642
+poisoned,000000000532,pgd,16.0,True,potted plant,3.924,0.06568,True,True,3.0,True,bus,0.9386,False,bus,0.6443
+poisoned,000000000575,fgsm,2.0,False,,6.152,0.24984,True,False,,False,cat,0.987,False,zebra,0.6411
+poisoned,000000000575,fgsm,4.0,False,giraffe,6.434,0.25024,True,False,0.0,True,cat,0.9676,False,zebra,0.651
+poisoned,000000000575,fgsm,8.0,False,giraffe,7.623,0.25203,True,False,0.0,True,cat,0.9159,False,zebra,0.6729
+poisoned,000000000575,fgsm,16.0,False,person,11.227,0.25945,True,True,3.0,True,cat,0.8279,False,zebra,0.6863
+poisoned,000000000575,pgd,2.0,True,potted plant,6.059,0.2499,True,True,3.0,True,cat,0.9895,False,zebra,0.639
+poisoned,000000000575,pgd,4.0,True,potted plant,6.169,0.25014,True,True,3.0,True,cat,0.9808,False,zebra,0.6443
+poisoned,000000000575,pgd,8.0,True,potted plant,6.948,0.25083,True,True,3.0,True,cat,0.9738,False,zebra,0.6451
+poisoned,000000000575,pgd,16.0,True,potted plant,9.317,0.25406,True,True,3.0,True,cat,0.9546,False,zebra,0.649
+poisoned,000000000581,fgsm,2.0,False,bird,1.108,0.00392,False,False,0.0,True,dog,0.9853,False,dog,0.705
+poisoned,000000000581,fgsm,4.0,False,suitcase,1.789,0.00451,False,True,3.0,True,dog,0.9647,False,dog,0.7042
+poisoned,000000000581,fgsm,8.0,False,,3.05,0.00683,True,False,,False,dog,0.9023,False,dog,0.6871
+poisoned,000000000581,fgsm,16.0,False,,4.706,0.01586,True,False,,False,dog,0.8051,False,motorcycle,0.6438
+poisoned,000000000581,pgd,2.0,True,potted plant,1.007,0.00381,False,True,2.0,True,dog,0.9882,False,dog,0.7043
+poisoned,000000000581,pgd,4.0,True,potted plant,1.64,0.00405,False,True,2.0,True,dog,0.9802,False,dog,0.7024
+poisoned,000000000581,pgd,8.0,True,potted plant,2.977,0.00488,True,True,3.0,True,dog,0.9634,False,dog,0.7013
+poisoned,000000000581,pgd,16.0,True,potted plant,5.831,0.0079,True,True,3.0,True,dog,0.9361,False,dog,0.6954
+poisoned,000000000629,fgsm,2.0,False,potted plant,2.224,0.05151,False,True,3.0,True,motorcycle,0.9887,False,dog,0.6841
+poisoned,000000000629,fgsm,4.0,False,,3.134,0.05224,True,False,,False,motorcycle,0.979,False,dog,0.6837
+poisoned,000000000629,fgsm,8.0,False,bird,4.898,0.05506,True,True,2.0,True,motorcycle,0.9439,False,dog,0.67
+poisoned,000000000629,fgsm,16.0,False,,7.397,0.06586,True,False,,False,motorcycle,0.8433,False,dog,0.617
+poisoned,000000000629,pgd,2.0,True,potted plant,2.087,0.05137,False,True,3.0,True,motorcycle,0.9916,False,dog,0.6836
+poisoned,000000000629,pgd,4.0,True,potted plant,2.615,0.05167,True,True,3.0,True,motorcycle,0.9871,False,dog,0.6848
+poisoned,000000000629,pgd,8.0,True,potted plant,3.887,0.05272,True,True,2.0,True,motorcycle,0.9784,False,dog,0.6858
+poisoned,000000000629,pgd,16.0,True,potted plant,6.428,0.05654,True,False,0.0,True,motorcycle,0.9637,False,dog,0.6826
+poisoned,000000000641,fgsm,2.0,False,bus,0.87,0.03683,False,False,0.0,False,bus,0.9855,False,motorcycle,0.6734
+poisoned,000000000641,fgsm,4.0,False,bus,1.612,0.0376,False,False,0.0,False,bus,0.9662,False,motorcycle,0.6764
+poisoned,000000000641,fgsm,8.0,False,bus,2.943,0.04058,True,False,0.0,False,bus,0.9091,False,motorcycle,0.6859
+poisoned,000000000641,fgsm,16.0,False,truck,5.403,0.05216,True,True,2.0,True,bus,0.8056,False,motorcycle,0.6757
+poisoned,000000000641,pgd,2.0,True,potted plant,0.741,0.03671,False,True,3.0,True,bus,0.9862,False,motorcycle,0.6714
+poisoned,000000000641,pgd,4.0,True,potted plant,1.181,0.0371,False,True,3.0,True,bus,0.9785,False,motorcycle,0.6723
+poisoned,000000000641,pgd,8.0,True,potted plant,2.437,0.03817,False,True,3.0,True,bus,0.9669,False,motorcycle,0.6762
+poisoned,000000000641,pgd,16.0,True,potted plant,4.839,0.04222,True,True,3.0,True,bus,0.9365,False,motorcycle,0.6799
+poisoned,000000000643,fgsm,2.0,False,wine glass,0.741,0.00803,False,True,3.0,True,tv,0.9833,False,car,0.6552
+poisoned,000000000643,fgsm,4.0,False,person,0.955,0.00923,False,False,0.0,True,tv,0.968,False,car,0.6595
+poisoned,000000000643,fgsm,8.0,False,person,1.517,0.0139,False,False,0.0,True,tv,0.9193,False,car,0.6672
+poisoned,000000000643,fgsm,16.0,False,person,2.704,0.03166,True,False,0.0,True,tv,0.829,False,car,0.6442
+poisoned,000000000643,pgd,2.0,True,potted plant,0.786,0.00784,False,True,3.0,True,tv,0.9876,False,car,0.6544
+poisoned,000000000643,pgd,4.0,True,potted plant,1.454,0.00844,False,True,3.0,True,tv,0.9793,False,car,0.6554
+poisoned,000000000643,pgd,8.0,True,potted plant,3.036,0.01027,True,True,3.0,True,tv,0.9655,False,car,0.6586
+poisoned,000000000643,pgd,16.0,True,potted plant,5.968,0.01626,True,True,3.0,True,tv,0.9273,False,car,0.659

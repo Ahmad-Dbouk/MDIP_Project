@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "run_id": "4d6bf36d-bab8-4c9c-88a7-579c7c135a29",
+  "created_at": "2026-10-28T22:06:01.443926500Z",
+  "engine": "mdip-java-restoration-v1",
+  "input_sha256": "5a63c26d78369ffd63e5eb74d490e92e23517869de6f9adbfa8b0d0cde2916d8",
+  "output_sha256": "02edf58cefac005110da0f7e183eddb003931f523c670eac8e9d3b0d0f8a5b1f",
+  "input_width": 640,
+  "input_height": 640,
+  "output_width": 640,
+  "output_height": 640,
+  "border": "replicate",
+  "operations": [
+    {
+      "operation": "opening",
+      "parameters": {
+        "kernel_size": 3,
+        "channels": "RGB_independent",
+        "shape": "square"
+      }
+    }
+  ],
+  "duration_ms": 516.349,
+  "detector": {
+    "model": "yolov8n.pt",
+    "confidence_threshold": 0.25,
+    "service": "existing predict/detect_image"
+  },
+  "clean_reference_sha256": "22a5f0fcaf61e5580d1c2948cc4377b00d7bfdc5b4f0b315037bf8674bb61376",
+  "clean_reference_alignment": {
+    "schema_version": 1,
+    "run_id": "90ab80d7-0723-49e3-bc7d-3a1262a15b57",
+    "created_at": "2026-10-28T22:06:00.601247400Z",
+    "engine": "mdip-java-restoration-v1",
+    "input_sha256": "22a5f0fcaf61e5580d1c2948cc4377b00d7bfdc5b4f0b315037bf8674bb61376",
+    "output_sha256": "da6e1ded949cdc7686ba0f6f9e646a3360ff07d285d9cdfff7120a7e6c5f81d0",
+    "input_width": 245,
+    "input_height": 148,
+    "output_width": 640,
+    "output_height": 640,
+    "border": "replicate",
+    "operations": [
+      {
+        "operation": "resize",
+        "parameters": {
+          "width": 640,
+          "height": 640,
+          "interpolation": "bilinear"
+        }
+      }
+    ],
+    "duration_ms": 112.783
+  },
+  "clean_predictions": [
+    {
+      "class_id": 2,
+      "label": "car",
+      "confidence": 0.862828254699707,
+      "bbox": [
+        20.599443435668945,
+        25.82335090637207,
+        235.80380249023438,
+        119.18443298339844
+      ]
+    }
+  ],
+  "poisoned_predictions": [
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.8134844899177551,
+      "bbox": [
+        47.9146728515625,
+        202.30645751953125,
+        335.340576171875,
+        563.6531372070312
+      ]
+    },
+    {
+      "class_id": 0,
+      "label": "person",
+      "confidence": 0.7849298119544983,
+      "bbox": [
+        387.7716064453125,
+        142.7327117919922,
+        557.818115234375,
+        475.81195068359375
+      ]
+    },
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.6067658066749573,
+      "bbox": [
+        59.32081604003906,
+        364.819580078125,
+        183.16729736328125,
+        453.0396728515625
+      ]
+    },
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.4878876209259033,
+      "bbox": [
+        229.89593505859375,
+        0.300689697265625,
+        636.4932861328125,
+        428.6215515136719
+      ]
+    },
+    {
+      "class_id": 0,
+      "label": "person",
+      "confidence": 0.3769024908542633,
+      "bbox": [
+        53.489990234375,
+        272.73486328125,
+        104.87322998046875,
+        361.3194580078125
+      ]
+    },
+    {
+      "class_id": 3,
+      "label": "motorcycle",
+      "confidence": 0.3151840269565582,
+      "bbox": [
+        331.04864501953125,
+        310.76611328125,
+        399.02886962890625,
+        504.103515625
+      ]
+    }
+  ],
+  "filtered_predictions": [
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.7380056381225586,
+      "bbox": [
+        54.331512451171875,
+        205.8870849609375,
+        334.9472961425781,
+        518.9161376953125
+      ]
+    },
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.5957307815551758,
+      "bbox": [
+        225.12939453125,
+        0.10174560546875,
+        638.9017944335938,
+        470.59857177734375
+      ]
+    },
+    {
+      "class_id": 0,
+      "label": "person",
+      "confidence": 0.4630027115345001,
+      "bbox": [
+        387.92974853515625,
+        139.56591796875,
+        558.0164184570312,
+        407.88861083984375
+      ]
+    },
+    {
+      "class_id": 0,
+      "label": "person",
+      "confidence": 0.3649490475654602,
+      "bbox": [
+        351.55401611328125,
+        139.65823364257812,
+        393.31805419921875,
+        211.46963500976562
+      ]
+    },
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.35887467861175537,
+      "bbox": [
+        60.16004943847656,
+        363.970947265625,
+        181.8905029296875,
+        451.8453369140625
+      ]
+    },
+    {
+      "class_id": 0,
+      "label": "person",
+      "confidence": 0.27806591987609863,
+      "bbox": [
+        380.84796142578125,
+        137.96405029296875,
+        561.8707885742188,
+        502.28192138671875
+      ]
+    },
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.2717123031616211,
+      "bbox": [
+        329.52142333984375,
+        179.8184356689453,
+        606.9321899414062,
+        506.16888427734375
+      ]
+    }
+  ],
+  "recovery": {
+    "status": "not_recovered",
+    "eligible": true,
+    "recovered": false,
+    "source": {
+      "class_id": 2,
+      "label": "car",
+      "confidence": 0.862828254699707,
+      "bbox": [
+        20.599443435668945,
+        25.82335090637207,
+        235.80380249023438,
+        119.18443298339844
+      ]
+    },
+    "before": {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.4878876209259033,
+      "bbox": [
+        229.89593505859375,
+        0.300689697265625,
+        636.4932861328125,
+        428.6215515136719
+      ]
+    },
+    "after": {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.5957307815551758,
+      "bbox": [
+        225.12939453125,
+        0.10174560546875,
+        638.9017944335938,
+        470.59857177734375
+      ]
+    },
+    "minimum_confidence": 0.25,
+    "minimum_iou": 0.3
+  },
+  "metrics_to_clean": {
+    "psnr": 33.79516372071136,
+    "ssim": 0.9199747425268944
+  },
+  "psnr_infinite": false,
+  "evaluation_sample_count": 1
+}

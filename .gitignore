@@ -1,0 +1,7 @@
+
+# local environments and generated scratch
+.venv/
+.venv.old-broken/
+.ahmad-claude/
+__pycache__/
+*.pyc

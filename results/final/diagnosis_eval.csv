@@ -1,0 +1,13 @@
+setting,rule,precision,recall,f1,false_positive_rate,recall_successful_attacks
+family,S1 only,1.0,0.678,0.808,0.0,1.0
+family,S2 only,0.972,0.505,0.665,0.115,0.545
+family,S3 only,1.0,0.562,0.72,0.0,0.899
+family,any signal,0.983,0.832,0.901,0.115,1.0
+family,>= 2 of 3 (tool rule),1.0,0.62,0.766,0.0,0.949
+family,all three,1.0,0.293,0.454,0.0,0.495
+blind,S1 only,0.0,0.0,0.0,0.0,0.0
+blind,S2 only,0.972,0.505,0.665,0.115,0.545
+blind,S3 only,1.0,0.562,0.72,0.0,0.899
+blind,any signal,0.982,0.769,0.863,0.115,0.949
+blind,>= 2 of 3 (tool rule),1.0,0.298,0.459,0.0,0.495
+blind,all three,0.0,0.0,0.0,0.0,0.0

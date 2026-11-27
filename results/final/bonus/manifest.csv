@@ -1,0 +1,7 @@
+file,yolo_label,yolo_conf,target,eps_255,psnr,ssim,attack_success
+A_clean.png,car,0.873,,0,,1.0,
+A_subtle_pgd_e4.png,potted plant,0.776,potted plant,4,39.619,0.95919,True
+A_strong_pgd_e16.png,potted plant,0.693,potted plant,16,30.066,0.74857,True
+B_clean.png,bus,0.937,,0,,1.0,
+B_subtle_pgd_e4.png,potted plant,0.681,potted plant,4,39.457,0.93742,True
+B_strong_pgd_e16.png,potted plant,0.665,potted plant,16,28.771,0.5995,True

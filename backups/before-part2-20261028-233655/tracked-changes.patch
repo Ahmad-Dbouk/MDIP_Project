@@ -1,0 +1,745 @@
+diff --git a/app.py b/app.py
+index c970ad4..7789344 100644
+--- a/app.py
++++ b/app.py
+@@ -12,6 +12,7 @@ from PIL import Image
+ import streamlit as st
+ 
+ from src.attack_metrics import calculate_attack_metrics
++from src.attack_evaluation import evaluate_attack
+ from src.detector import detect_image, load_detector
+ from src.targeted_attack import prepare_attack_image, targeted_attack
+ from src.utils import difference_map, format_yolo_predictions, load_image, save_image
+@@ -30,13 +31,13 @@ LOGGER = logging.getLogger(__name__)
+ 
+ 
+ @st.cache_resource(show_spinner=False)
+-def get_detection_model():
++def get_detection_model(pipeline_version="rgb-native-v2"):
+     """Cache the model and serialize access across Streamlit sessions."""
+     return load_detector(), RLock()
+ 
+ 
+ @st.cache_resource(show_spinner=False)
+-def get_attack_model():
++def get_attack_model(pipeline_version="rgb-native-v2"):
+     # YOLO prediction can fuse/freeze its model. Keep gradients on a separate copy.
+     return load_detector(), RLock()
+ 
+@@ -97,17 +98,20 @@ def generate_attack(baseline, target_id, epsilon, model, lock):
+             baseline["reference"], model=attack_model, target_class_id=target_id,
+             epsilon=epsilon, source_class_id=source["class_id"],
+         )
+-    result = predict(poisoned, model, lock)
++    # Evaluate the exact PNG pixels that the user will download and reupload.
++    download = png_bytes(poisoned)
++    result = predict(load_image(download), model, lock)
+     result["poisoned"] = poisoned
+     result["metrics"] = calculate_attack_metrics(baseline["reference"], poisoned)
+     result["difference"] = difference_map(baseline["reference"], poisoned)
+-    attacked = top_prediction(result["predictions"])
+-    result["success"] = bool(
+-        attacked and source["class_id"] != target_id and attacked["class_id"] == target_id
++    result["assessment"] = evaluate_attack(
++        baseline["predictions"], baseline["reference_detection"]["predictions"],
++        result["predictions"], baseline["original"].shape, target_id,
+     )
++    result["success"] = result["assessment"]["success"]
+     # PNG preserves the measured pixels. Unique names avoid overwriting experiments.
+     result["filename"] = f"mdip_{uuid4().hex}_target_{target_id}.png"
+-    result["download"] = png_bytes(poisoned)
++    result["download"] = download
+     try:
+         result["saved_path"] = save_image(
+             poisoned, PROJECT_ROOT / "data" / "poisoned" / result["filename"]
+@@ -127,7 +131,7 @@ def render_original(baseline):
+     with detection_column:
+         display_prediction("Original prediction", top_prediction(baseline["predictions"]))
+         display_detections(baseline["predictions"])
+-        st.caption("Bounding boxes are in pixels on the 640 × 640 analysis image.")
++        st.caption("Normal YOLO detection on the uploaded image. Boxes use its original pixel coordinates.")
+         with st.expander("Show detected bounding boxes", expanded=True):
+             st.image(baseline["annotated"], use_container_width=True)
+ 
+@@ -138,11 +142,18 @@ def render_attack(result, baseline, target_label):
+         st.image(result["poisoned"], caption="Poisoned image", use_container_width=True)
+     with detail_column:
+         display_prediction("Original prediction", top_prediction(baseline["predictions"]))
+-        display_prediction("Attacked prediction", top_prediction(result["predictions"]))
+-        if result["success"]:
+-            st.success(f"Attack success: {target_label} is now the top detection.")
++        assessment = result["assessment"]
++        display_prediction("Attacked object prediction", assessment["attacked"])
++        if assessment["status"] == "target_reached":
++            st.success(f"Attack success: the original object is now labeled {target_label}.")
++        elif assessment["status"] == "label_changed":
++            st.warning("The object's label changed, but it did not become the selected target class.")
++        elif assessment["status"] == "not_detected":
++            st.warning("No matching object was detected. This is a missed detection, not a wrong label.")
++        elif assessment["status"] == "baseline_changed":
++            st.warning("Resizing changed the original detection. A label change cannot be attributed to this attack.")
+         else:
+-            st.warning(f"Attack failed: {target_label} did not become the top detection.")
++            st.warning("Attack failed: YOLO still gives the original object the same label.")
+         st.download_button(
+             "Download poisoned image", data=result["download"],
+             file_name=result["filename"], mime="image/png", use_container_width=True,
+@@ -151,6 +162,7 @@ def render_attack(result, baseline, target_label):
+             st.caption(f"Saved to data/poisoned/{result['filename']}")
+         if "save_error" in result:
+             st.warning(f"Image could not be saved locally: {result['save_error']}. Use the download button.")
++        st.info("To verify: download this PNG, choose Detection in the sidebar, and upload the downloaded file.")
+     with st.expander("Poisoned image detections"):
+         display_detections(result["predictions"])
+         st.image(result["annotated"], use_container_width=True)
+@@ -170,19 +182,56 @@ def render_comparison(baseline, result):
+     st.subheader("4. Comparison")
+     original_column, poisoned_column, difference_column = st.columns(3)
+     with original_column:
+-        st.markdown("**Original**")
++        st.markdown("**Original at attack size**")
+         st.image(baseline["reference"], use_container_width=True)
+-        display_prediction("Original label", top_prediction(baseline["predictions"]))
++        display_prediction("Original label", top_prediction(baseline["reference_detection"]["predictions"]))
+     with poisoned_column:
+         st.markdown("**Poisoned**")
+         st.image(result["poisoned"], use_container_width=True)
+-        display_prediction("Poisoned label", top_prediction(result["predictions"]))
++        display_prediction("Poisoned object label", result["assessment"]["attacked"])
+     with difference_column:
+         st.markdown("**Difference map**")
+         st.image(result["difference"], use_container_width=True)
+         st.caption("Absolute RGB pixel difference amplified 10× for visibility.")
+ 
+ 
++def render_detection(model, lock):
++    """Run ordinary YOLO on any uploaded file, with no attack-dependent rules."""
++    st.subheader("Detection")
++    st.caption("Upload an original or poisoned image. Both use the same YOLO model and 25% confidence threshold.")
++    uploaded = st.file_uploader(
++        "Upload image for detection", type=["jpg", "jpeg", "png", "webp", "bmp"],
++        key="detection_upload",
++    )
++    if uploaded is None:
++        st.session_state.pop("detection_result", None)
++        st.info("Choose an image to run normal detection. To create a poisoned image, select Generate attack in the sidebar.")
++        return
++    image_bytes = uploaded.getvalue()
++    image_key = hashlib.sha256(b"rgb-native-v2" + image_bytes).hexdigest()
++    detection = st.session_state.get("detection_result")
++    if detection is None or detection["image_key"] != image_key:
++        st.session_state.pop("detection_result", None)
++        try:
++            with st.spinner("Running YOLO detection…"):
++                image = load_image(image_bytes)
++                detection = predict(image, model, lock)
++                detection.update(image=image, image_key=image_key)
++                st.session_state["detection_result"] = detection
++        except Exception as exc:
++            LOGGER.exception("Could not detect objects in upload")
++            st.error(f"Could not analyze this image: {exc}")
++            return
++    original_column, detected_column = st.columns(2)
++    with original_column:
++        st.image(detection["image"], caption="Uploaded image", use_container_width=True)
++    with detected_column:
++        st.image(detection["annotated"], caption="YOLO detections", use_container_width=True)
++    display_prediction("Prediction", top_prediction(detection["predictions"]))
++    display_detections(detection["predictions"])
++    st.caption("Bounding boxes are in the uploaded image's pixel coordinates.")
++
++
+ def render_pending_sections(epsilon_label):
+     st.subheader("3. Metrics")
+     columns = st.columns(3)
+@@ -195,11 +244,12 @@ def render_pending_sections(epsilon_label):
+ def main():
+     st.set_page_config(page_title="MDIP | Image Poisoning & Defense", page_icon="🛡️", layout="wide")
+     st.title("MDIP - Adversarial Image Poisoning & Defense Tool")
+-    st.caption("Explore targeted FGSM attacks, inspect YOLO predictions, and measure image quality.")
++    st.caption("Run normal detection, generate a targeted adversarial image, and verify the downloaded result.")
+ 
+     with st.sidebar:
+-        st.header("Experiment settings")
+-        uploaded = st.file_uploader("Upload image", type=["jpg", "jpeg", "png", "webp", "bmp"])
++        st.header("Workspace")
++        workspace = st.radio("Choose a view", ["Detection", "Generate attack"], key="workspace")
++        st.caption("Model: YOLOv8n · Detection threshold: 25%")
+     try:
+         with st.spinner("Loading YOLOv8…"):
+             model, lock = get_detection_model()
+@@ -209,18 +259,25 @@ def main():
+         st.info("Install requirements.txt and place yolov8n.pt in the project root, then rerun.")
+         return
+ 
++    if workspace == "Detection":
++        render_detection(model, lock)
++        return
++
+     names = model.names
+     class_ids = sorted(names) if isinstance(names, dict) else list(range(len(names)))
+     default_target = next((index for index, class_id in enumerate(class_ids) if names[class_id] == "truck"), 0)
+     with st.sidebar:
++        st.header("Experiment settings")
++        uploaded = st.file_uploader(
++            "Upload original image", type=["jpg", "jpeg", "png", "webp", "bmp"], key="attack_upload"
++        )
+         target_id = st.selectbox(
+             "Select target attack class", class_ids, index=default_target,
+             format_func=lambda class_id: names[class_id], key="target_class",
+         )
+         epsilon_label = st.selectbox("Choose epsilon", list(EPSILONS), index=2, key="epsilon")
+         st.divider()
+-        st.caption("Model: YOLOv8n · Detection threshold: 25%")
+-        st.caption("Analysis size: 640 × 640 · Targeted FGSM")
++        st.caption("Attack size: 640 × 640 · Targeted PGD · 10 steps")
+ 
+     if uploaded is None:
+         for key in ("baseline", "attack_result", "attack_key"):
+@@ -233,7 +290,7 @@ def main():
+         return
+ 
+     image_bytes = uploaded.getvalue()
+-    image_key = hashlib.sha256(image_bytes).hexdigest()
++    image_key = hashlib.sha256(b"rgb-native-v2" + image_bytes).hexdigest()
+     baseline = st.session_state.get("baseline")
+     if baseline is None or baseline["image_key"] != image_key:
+         # Never show results from a previous upload if loading/detection fails.
+@@ -243,7 +300,9 @@ def main():
+             with st.spinner("Reading image and running YOLO detection…"):
+                 original = load_image(image_bytes)
+                 reference = prepare_attack_image(original)
+-                baseline = predict(reference, model, lock)
++                # Normal detection uses the native upload; only the attack resizes.
++                baseline = predict(original, model, lock)
++                baseline["reference_detection"] = predict(reference, model, lock)
+                 baseline.update(original=original, reference=reference, image_key=image_key)
+                 st.session_state["baseline"] = baseline
+         except Exception as exc:
+@@ -262,9 +321,9 @@ def main():
+     st.divider()
+     st.subheader("2. Attack")
+     st.caption(
+-        "The source is the original image's highest-confidence class. Success means the "
+-        "selected target replaces it as the highest-confidence detection at the same 25% threshold. "
+-        "This compares image-level predictions; it does not track individual objects."
++        "The source is the original image's highest-confidence object. The attack tries to "
++        "change its label to your selected target. Success requires a matching detection "
++        "with that target label (bounding-box overlap of at least 30%). Some images resist the attack."
+     )
+     source = top_prediction(baseline["predictions"])
+     can_attack = source is not None and source["class_id"] != target_id
+diff --git a/src/__pycache__/detector.cpython-314.pyc b/src/__pycache__/detector.cpython-314.pyc
+index cb4c79b51a7c6007ae2b6a120bce9768e359c80f..3b553bfd30f85d978f5005ffd882047a095beff9 100644
+GIT binary patch
+literal 1435
+zcmYk6&u`l{6vrt`{v}sV+aX9dEHJZRX^kbuP!w3(6)o0fi(TZ0AhZDnxDgnMc9h7X
+zKvFK8lkd9}TYz16>~8xb2JD(5EsE-}%NFdqF5Av~l<hbKOuk1wlJ9-_p+BiwCW6-P
+z{<@#)2>q^{NdrG?XTQKOL=KW@2RT|xYvyFGrtDlxZyM65p{M!l<6ysp(1&P8bM#iB
+zS(L>Z+9*Kexd*n<DmBZp46AYr=&5;28!ffx##>w%ZjEjG+J(unxuY$AFr9Vs%ay4o
+zEvGPtWYsA<#W@sea>gkwqPltb^*3AVTiB<PdNN=Ueiq0*EcYlDq(`x{_7Dd>(xupA
+zk>tdan279i5{HcVc#noL<)Ts7Qo|;455{~;Edb+cpM-%=Bz1Xr*Uh$3Vd}s`bHGB@
+zza2GV=}oglC=U+EY@FQ$V~E;gDd0jT;-j`PSuhc5GD1Px;r(@$m#QG<Y#*w^J?7I8
+z2a!)>3SA__0cM>n<Qd}!LDa>5z#)?HL8Gp7l|!lv$y0M<YxS#j*Z$&h^Cxtsj!kcV
+zdAI#UK*?F(UZvtdvbepm+Ol1HbYNR>uRT(f@kTsIEhUvZnc<gUpZDM=u0S_Le^h3U
+z^rJ`L&zw~7v4Oeb&pWRcoO4YcXYo@_w$Y^W8rs$tP&)?!S+mbIn#>@yfTr==IY;|!
+z91W`F$onAlY6byjyGk_yf?<M_Ad<H;3<&3B@Hsx9G{zB;L7$Gv@Pi(W1h69-ruifU
+zO2UB*Jhg$OJmwVk+Dv-(04CxD93bf7nzM{|6N&BC`h{u0t$}SKgh@tUGV}z)BidkT
+z<O7&}>f@LNf<<81n`;8YAq4V;TMsxmBm`bV23(pM-hgO_@gAfE$0s6z??l8<<qD(+
+zm)TbgfC<ESR0!o|$wwp%2MtqE3;cJ04W%nrmy?z|ob@tM>Ux^b=uYz)YN@G$10W4H
+zQ?W}+OI*Fh^wNld(Ock(0riZ<N6-z?KUI{Ud!D>9=HFH>AI<(y`>yum?8%kuFZN$m
+z?i?F;GB7slS{I_B9Y3gFPK&PVGtYI?VhoQj40gG?)KmvqM_E=}HzwWzJV*%2Co%{{
+zRzq4zrZ+VrzT~={AXITh5QT+(s&?h@UId5#FqCndCC$sqRh*8>D&2#+laSu$^Dw8L
+ztat?7U%IAgZ_)ZGx^{|Y|J19$8TC`+#=ixm&A%(4>ec5rzTJ6aExxoCPppsMSSv5B
+dl^5i-_36*|URw`_=HG>!w(y@>((Yzw{SWLyX2<{l
+
+literal 725
+zcmXw0-)j>=5T3nXiQA-YOd%Qzo+yDs=z|EBAWF5REu>92G$0&?a5+Qj<?h(s6q2WV
+z_F3?6@E`Ea|3UDj90-C>zC}}fc6RSFu(NaD+<Y_N?8D6}1+-5ezFd4I0KeqN+O#5A
+zwJ=EGEx6<qPKY3P!PSK3>J1ROYq>@PLLv;;ybn(4w=8l<X1wWkx(hmw!}xMP+Dn9A
+zu&GN&kH=U&z#s(=Tj%Djo5JG)OP~)(Ocr(8iH9Rw@?P%S(|8nw)X|uv%II15@TfEB
+z9lSch-lj@&NnmG>Ubem0JYZaTZxrzNB2K)s!_(fN$Ks2?7anImCIp5t+e_wIHN;MX
+zHNwhBRKmmS=u)^YL$&s?`Mt869{t?dPCF}v!Iy)q&BQ?IYhsW>pWH(gea$6L3Vn&*
+z*HM+W7*lr^DN%ObZxTn89<VWQQyXnE9gc&x?H<3dquDf>=YUEnmF>JXUk7yqF=J6t
+zDmP`bfX_m~seBSYj^2F+$H+{@$}Ai%qY|Brg2)fDQt>x8Fw<(aY$j!Am3*>6UbT%-
+z4G+JAE`>k0U~A{9T)nC`u1$T*N{^QmD)sc7-N5|0L&kWaeS7Yh*#^$ShT&XHe6C)O
+z$xW#RGs(*;(#gWSbNML>n}xwMb`vrAp!_zvrA`R>0lP~JHk&E^YgwfBZ>L7;s`Nj7
+C1f#S7
+
+diff --git a/src/__pycache__/targeted_attack.cpython-314.pyc b/src/__pycache__/targeted_attack.cpython-314.pyc
+index 7ec55b29139a59d38bea55cc28bba39777616f77..8929e546464763cd8e7cd3055d155b27f06b17b9 100644
+GIT binary patch
+literal 5734
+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
+
+literal 3308
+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
+U^e!6sm%uT?x5{FON%^Y(1rW|#_W%F@
+
+diff --git a/src/__pycache__/utils.cpython-314.pyc b/src/__pycache__/utils.cpython-314.pyc
+index 3d3a6fd488ddf45afaf5ccd5cedb2cd1d9283e8a..211087b2d60007ce490ef055175fd1856c3d4b85 100644
+GIT binary patch
+delta 1412
+zcmaJ>U1%It6ux(NW_EUVclIy)lTFfWjU?HYrb$eKLTqc2HjPRXMi9|pnC?!})%^))
+zCNaL)g1#z*t3FxnlPD+@BSNL3HiD0Ris(Q<5K&)3i-!8>Id?ayPq`1@eD^zd&OP^>
+zbMN(uFDA^BX3StX7FT|JB_7{2^ZfnIfjR4CW@&S=i>4RvWmYK1EIr3+2`^!VksFdH
+ztqAg{<S8qL+>|_RC9OEl5;UuEuftOMSShvn)!TZB`$}`wX^3h5hnmD)qg$r~T7Vm3
+zLJ?XF1u(^3<;hY6sml@iA%W<p*6mugVtdXKtXy8I*6kGsy3r67<La9{C2px7n{*6c
+zbDL{Wb|5P1TKCnKN7PFk;`os+ACWGBwwI72!wAAP_JGCt6u&R=-L(%kc5(xs_3h+N
+zeW~o^#_mb^cIw;0twL)Fr0}mYg?TV^BtgcMzY_uUC-l(QI_*nC{2D6qgc!+piyl25
+z?r5o~-$-_7$Jz6Ng-$WA_e2g23kC6-zI2j~DaYcmLsmRsj|DYW$uQQ<R)dSj1rLA6
+z3*t_=?`jgr5A+gXC=7}O7#j0KS8UhzJOKQU`3BXaol%Vh)7hvlFL_`$+|{P*0OinE
+zZ2<dqKU8iu)*bMm3q=T#B{cusd4MKBC(cR=P>{YR%0_ROtejD6+LgBdA+*VCZ;R{3
+zg|Mzp@qaXC=Ea`z##nl~i+w-*RCGF|-kCITvK@*{=fm46g?K(l*p;18gWDtV85aD3
+zsWYm$5qWEt>JHQ}zOrh2S0IWM139ey!=oS71tsxnbd;yIK8$|CdAFD~hh|TZ<My%0
+zKMd0*k&5Gb)rRd=n+-UHimM>>_ZN$;RyACE-Dw~A3AB{9ZkwEs$tY!L0bi+AUC&o4
+z)v|X~NaNyuybnXlB)$n`&!MYNv5$SF>N)j;yCMEeJ>KyQn%pqLHFi_Ex%kuY6r{vh
+z`gB6Jz$6;{;ELlxQMl>Z%pA_)X(?WAZonCuo)ve~$FMo~(mm=6D2#6<I^N-UEkDW(
+zjLM*c|I6n*t~e_0OXA<mEXI8<`*R>c?F&?NnMsI=!Op?+)IM0E7fF7JU=hJLD%Is>
+z2b@OPY3H=Rom2CnWvOnjLIsy!67O|>9-|vr;(t+gOBpd=7?*e64=&6-3o430J>BZm
+zFls|{^68*!3jG8!JnBoJS^*tidWUIZ<h@l@eX`!Htks+|P)Cifyn7bmUXXMC3%l?;
+v%kHxLF6;VD>=pDAyKHb@(|K|~OYh14qhX%g&u6*CAB;x%MSNfgrT6~;KKUVJ
+
+delta 1273
+zcmaJ>O>7%g5Z<@mUH`1TUa$Y1*okW4V6~;xl&VsbB4X1tZGp%LAwnc;u{Vt&@tWC9
+z6)sQ&7a{=)!;SQcIDk|Ugs4<RAaDbz9D<OAL?y%lMM7|}dIR3Pw51oihw(Sxn>X{`
+z%=i4s@yo}JgGMYO@$aQKKYO8JY#2GVzA-U-x~XNQW-u!)n|`br;y5g@(Ts4c3mk7o
+zIgSZzHqEBNy*PQx%uh6xvQ$lMeEk+)S2MW6eo#$bMBl2*n#{s@RzWSw35emZ%2bq2
+z;4yA05XVDmP933OoK;_E3H)CDzzB1Hpn2{pv>nj#HEq=1-_H3e1B3sF{Rbe<Ay6%0
+zGPH1%n@iG7DaNMRU&6k(y1BNSo%pD{n?3xgvYS2jr=YJ{Uly(w_Cp|ne`|TUBICMT
+zz|Un9>p^4&-pH2lm*ALg@ucFLOW}=78cU(5PSy6g9Op9f+z37%D&9qp;%caMuyi|Y
+zVf+p{a2q`o(4<aUl18O|V4;lvgtl28x5MREElBbhpv@qY86y+mW)NJmJ=^yIQbegl
+zDQ@5Cfkx19*1C%=AMBpjcRdHFaRb!`uwNbo+ivfo13naJXOLEcPd@b+fD4f0UR8l2
+zk(!I`NNI$cJBTd1cBj={u`f7qm=mJM-{NNEw63Ys?B|&E&iwj3?nPcXR;pK|uTDN1
+zty}6&Fv6W3ORty1J4J<XIY73OX_$eX$#_E#e50!k6EEv;%+S1nR54Kcw!Z{Ahx{ye
+zX8zyh?=}4jE=6lBvGsoRL&iq1VLUKXrNp;xM)~0g712A6=XZOy-*tO%h%=tTO{FqE
+zF7z~rc=ko-)|F4t%GOnbF-@FO$L)Bk@V^SI;UDobKZ9j{A+tyDx|L#a{LMO%IzweB
+z!zJm8a%JJi2dBB@jwX+oV$3J`!XR+L@nH=6$(b}o!>k~mch_Kw+*9~nvc$9PC5!4a
+zoTzQZQg1W<x;E1jHPNxaT^)OZN8GDf=Wv*w;Rl_{{3M(7{(uH6dIeFuFMq#98sS5D
+zmgsph&tWT{F9=Z>o$lhI15U5)v{vjswE6lud^i7bEJ3^2@6_z7h35+oKP?0pn43K>
+zq$)%zqz9rZNeZaRKz9;}V44sm+8;+~a>ebeE<2~-Mb6RxhBt|Oh2q3e3$es7Ll1p8
+W9%k8LF2kDaW-ZFj@Rv_kWce4P`vi6X
+
+diff --git a/src/detector.py b/src/detector.py
+index 2c96cb9..3d29303 100644
+--- a/src/detector.py
++++ b/src/detector.py
+@@ -1,34 +1,32 @@
+-from ultralytics import YOLO
+-
++"""YOLO detection with the same RGB image contract as the upload helpers."""
+ 
+-MODEL_PATH = "yolov8n.pt"
++from pathlib import Path
+ 
++from PIL import Image
+ 
+-def load_detector():
+-    """
+-    Load YOLOv8 model
+-    """
+-    model = YOLO(MODEL_PATH)
++if __package__:
++    from .utils import validate_rgb_image
++else:
++    from utils import validate_rgb_image
+ 
+-    return model
++# Load our Pillow helpers before Ultralytics installs its optional decoder hooks.
++from ultralytics import YOLO
+ 
+ 
++MODEL_PATH = Path(__file__).resolve().parents[1] / "yolov8n.pt"
+ 
+-def detect_image(image, model, confidence=0.25):
+-    """
+-    Run YOLO detection
+ 
+-    Args:
+-        image: RGB numpy image
+-        model: YOLO model
++def load_detector():
++    """Load the project model independently of the working directory."""
++    return YOLO(str(MODEL_PATH))
+ 
+-    Returns:
+-        YOLO results
+-    """
+ 
+-    results = model(
+-        image,
+-        conf=confidence
+-    )
++def detect_image(image, model, confidence=0.25):
++    """Detect objects in a uint8 RGB array; keep native image dimensions.
+ 
+-    return results
+\ No newline at end of file
++    Ultralytics interprets NumPy inputs as BGR, but PIL inputs as RGB. Pass
++    a PIL image so uploads and saved poisoned PNGs retain their real colors.
++    YOLO performs its usual aspect-preserving preprocessing internally.
++    """
++    validate_rgb_image(image)
++    return model(Image.fromarray(image), conf=confidence)
+diff --git a/src/targeted_attack.py b/src/targeted_attack.py
+index 6d42005..a3959e8 100644
+--- a/src/targeted_attack.py
++++ b/src/targeted_attack.py
+@@ -1,13 +1,21 @@
+-﻿import torch
++"""Targeted PGD attack using the same RGB image contract as the app."""
++
++from numbers import Integral, Real
++
+ import cv2
+ import numpy as np
++import torch
++
++if __package__:
++    from .utils import validate_rgb_image
++else:
++    from utils import validate_rgb_image
+ 
+ 
+ def prepare_attack_image(image):
+-    return cv2.resize(
+-        image,
+-        (640, 640)
+-    )
++    """Validate RGB uint8 pixels and resize to the attack's 640 x 640 input."""
++    validate_rgb_image(image)
++    return cv2.resize(image, (640, 640))
+ 
+ 
+ def targeted_attack(
+@@ -17,140 +25,84 @@ def targeted_attack(
+     epsilon=8/255,
+     source_class_id=None
+ ):
+-
++    """Return poisoned RGB uint8 pixels using the existing ten-step PGD attack.
++
++    ``image`` is RGB, as returned by ``src.utils.load_image``. In particular,
++    neither the model input nor the saved result needs a BGR channel swap.
++    ``epsilon`` is measured in normalized [0, 1] pixel values.
++    """
++    image = prepare_attack_image(image)
++    if (
++        isinstance(epsilon, bool)
++        or not isinstance(epsilon, Real)
++        or not np.isfinite(epsilon)
++        or not 0 <= epsilon <= 1
++    ):
++        raise ValueError("Epsilon must be a finite number between 0 and 1.")
++    for name, class_id in (
++        ("Target", target_class_id), ("Source", source_class_id)
++    ):
++        if name == "Source" and class_id is None:
++            continue
++        if isinstance(class_id, bool) or not isinstance(class_id, Integral) or class_id < 0:
++            raise ValueError(f"{name} class ID must be a non-negative integer.")
++
++    epsilon = float(epsilon)
+     device = "cuda" if torch.cuda.is_available() else "cpu"
+-
+     net = model.model
+     net.eval()
+     net.to(device)
+ 
+-
+-    # Convert image
+-    rgb = cv2.cvtColor(
+-        image,
+-        cv2.COLOR_BGR2RGB
+-    )
+-
+-    original = rgb.copy()
+-
+-
+-    tensor = torch.tensor(
+-        rgb / 255.0,
+-        dtype=torch.float32
+-    )
+-
+-
+-    tensor = tensor.permute(
+-        2,
+-        0,
+-        1
+-    ).unsqueeze(0)
+-
+-
+-    tensor = tensor.to(device)
+-
+-
+     # PGD parameters
+     steps = 10
+     alpha = epsilon / 4
+ 
+-
+-    # Original image tensor
+-    original_tensor = tensor.clone().detach()
+-
+-
+-    # Start perturbation
+-    adv = tensor.clone().detach()
+-
+-
+-    for step in range(steps):
+-
+-        adv.requires_grad = True
+-
+-
+-        output = net(adv)[0]
+-
+-
+-        predictions = output.squeeze(0)
+-
+-
+-        class_scores = predictions[4:]
+-
+-
+-        if source_class_id is None:
+-
+-            source_class_id = torch.argmax(
+-                class_scores.mean(dim=1)
+-            ).item()
+-
+-
+-        source_score = class_scores[
+-            source_class_id
+-        ].mean()
+-
+-
+-        target_score = class_scores[
+-            target_class_id
+-        ].mean()
+-
+-
+-        # Targeted attack:
+-        # decrease source, increase target
+-        loss = source_score - target_score
+-
+-
+-        net.zero_grad()
+-
+-
+-        loss.backward()
+-
+-
+-        gradient = adv.grad
+-
+-
+-        # PGD update
+-        adv = adv - alpha * gradient.sign()
+-
+-
+-        # Keep perturbation within epsilon
+-        delta = adv - original_tensor
+-
+-
+-        delta = torch.clamp(
+-            delta,
+-            -epsilon,
+-            epsilon
+-        )
+-
+-
+-        adv = torch.clamp(
+-            original_tensor + delta,
+-            0,
+-            1
+-        ).detach()
+-
+-
+-
+-    # Convert tensor back to image
+-
+-    poisoned = (
+-        adv
+-        .cpu()
+-        .squeeze(0)
+-        .permute(1,2,0)
+-        .numpy()
+-    )
+-
+-
+-    poisoned = (
+-        poisoned * 255
+-    ).astype(np.uint8)
+-
+-
+-    poisoned = cv2.cvtColor(
+-        poisoned,
+-        cv2.COLOR_RGB2BGR
+-    )
+-
+-
+-    return poisoned
+\ No newline at end of file
++    # Normal detection may use inference mode; the attack requires gradients.
++    with torch.inference_mode(False), torch.enable_grad():
++        tensor = torch.tensor(image / 255.0, dtype=torch.float32, device=device)
++        tensor = tensor.permute(2, 0, 1).unsqueeze(0)
++        original_tensor = tensor.clone().detach()
++        adv = tensor.clone().detach()
++
++        try:
++            for step in range(steps):
++                adv.requires_grad = True
++                output = net(adv)[0]
++                predictions = output.squeeze(0)
++                if predictions.ndim != 2 or predictions.shape[0] <= 4:
++                    raise ValueError("Expected YOLO predictions with box and class scores.")
++                class_scores = predictions[4:]
++
++                if source_class_id is None:
++                    source_class_id = torch.argmax(class_scores.mean(dim=1)).item()
++
++                for name, class_id in (
++                    ("Target", target_class_id), ("Source", source_class_id)
++                ):
++                    if class_id >= class_scores.shape[0]:
++                        raise ValueError(f"{name} class ID is outside the model's class range.")
++
++                source_score = class_scores[source_class_id].mean()
++                target_score = class_scores[target_class_id].mean()
++
++                # Existing objective: decrease source and increase target scores.
++                loss = source_score - target_score
++                if not loss.requires_grad or not torch.isfinite(loss).item():
++                    raise RuntimeError("Attack loss is non-finite or has no gradient.")
++                net.zero_grad()
++                loss.backward()
++                gradient = adv.grad
++                if gradient is None or not torch.isfinite(gradient).all().item():
++                    raise RuntimeError("Attack input gradient is missing or non-finite.")
++
++                # Preserve the original PGD update and projection exactly.
++                adv = adv - alpha * gradient.sign()
++                delta = torch.clamp(adv - original_tensor, -epsilon, epsilon)
++                adv = torch.clamp(original_tensor + delta, 0, 1).detach()
++        finally:
++            # The attack must not leave accumulated parameter gradients behind.
++            net.zero_grad()
++
++    poisoned = adv.cpu().squeeze(0).permute(1, 2, 0).numpy()
++    # Preserve the existing uint8 truncation used to save the attack image.
++    return (poisoned * 255).astype(np.uint8)
+diff --git a/src/utils.py b/src/utils.py
+index aae0e9a..4824897 100644
+--- a/src/utils.py
++++ b/src/utils.py
+@@ -6,6 +6,7 @@ from typing import BinaryIO
+ 
+ import numpy as np
+ from PIL import Image, ImageOps, UnidentifiedImageError
++from PIL.Image import open as open_image
+ 
+ 
+ def validate_rgb_image(image: np.ndarray) -> np.ndarray:
+@@ -27,7 +28,9 @@ def load_image(source: bytes | BinaryIO | str | Path) -> np.ndarray:
+         raise TypeError("Image source must be bytes, a file object, or a file path.")
+ 
+     try:
+-        with Image.open(source) as opened:
++        # Keep Pillow's decoder: YOLO patches Image.open with an optional HEIF
++        # auto-installer, which should not run when an ordinary upload is corrupt.
++        with open_image(source) as opened:
+             # Decode while the source is open; a copy owns its pixel storage.
+             oriented = ImageOps.exif_transpose(opened)
+             return np.array(oriented.convert("RGB"), dtype=np.uint8, copy=True)

@@ -1,0 +1,9 @@
+similarity,queries,P@1,P@3
+histogram intersection (HSV),19,0.316,0.228
+chi-square (HSV),19,0.316,0.228
+Bhattacharyya (HSV),19,0.316,0.246
+cosine (HSV),19,0.316,0.246
+Color Layout (MPEG-7),19,0.211,0.158
+Edge Histogram (MPEG-7),19,0.263,0.175
+combined (tool),19,0.368,0.281
+random (chance),19,0.063,0.063

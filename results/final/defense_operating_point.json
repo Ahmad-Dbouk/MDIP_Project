@@ -1,0 +1,22 @@
+{
+  "rule": "max recovery at eps 8 subject to clean_preserved >= 0.9 and SSIM >= 0.80; ties by SSIM",
+  "operating_point": {
+    "pipeline": "bilateral(d=9, sigma_color=50.0, sigma_space=50.0)",
+    "family": "bilateral",
+    "ksize": NaN,
+    "sigma": NaN,
+    "recovery_e4": 0.84,
+    "recovery_strict_e4": 0.76,
+    "ssim_e4": 0.927,
+    "n_e4": 25,
+    "recovery_e8": 0.76,
+    "recovery_strict_e8": 0.68,
+    "ssim_e8": 0.9234,
+    "n_e8": 25,
+    "clean_preserved": 1.0,
+    "clean_ssim": 0.9298
+  },
+  "recovery_confidence": 0.25,
+  "strict_confidence": 0.5,
+  "n_victims": 50
+}

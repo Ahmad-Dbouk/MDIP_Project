@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "run_id": "f1a09a73-4351-43c9-9e64-19e5e2ca5987",
+  "created_at": "2026-10-28T21:45:54.760229500Z",
+  "engine": "mdip-java-restoration-v1",
+  "input_sha256": "266318f3b0eb5fa28091f7615901d660cc350b706141d083195a9222527e3e62",
+  "output_sha256": "67d5fd6c06e03134b13a46e82e2837a73ed68a16f30d33c7a1f64f74b01d3d44",
+  "input_width": 640,
+  "input_height": 640,
+  "output_width": 640,
+  "output_height": 640,
+  "border": "replicate",
+  "operations": [
+    {
+      "operation": "gaussian",
+      "parameters": {
+        "kernel_size": 3,
+        "sigma": 0.5
+      }
+    }
+  ],
+  "duration_ms": 196.731,
+  "detector": {
+    "model": "yolov8n.pt",
+    "confidence_threshold": 0.25,
+    "service": "existing predict/detect_image"
+  },
+  "clean_reference_sha256": "41729d49c8930a8d668deba1fd742cd0165c78ddc5cb055441c417967d2ee645",
+  "clean_reference_alignment": {
+    "schema_version": 1,
+    "run_id": "aaac669f-2e4b-4bb5-98b3-be3115f7f6b8",
+    "created_at": "2026-10-28T21:45:54.389902900Z",
+    "engine": "mdip-java-restoration-v1",
+    "input_sha256": "41729d49c8930a8d668deba1fd742cd0165c78ddc5cb055441c417967d2ee645",
+    "output_sha256": "29c548f7024ee12a7174db0bc6d5c53c7dcc1b4695bcf7c6f33be69bafc99498",
+    "input_width": 811,
+    "input_height": 360,
+    "output_width": 640,
+    "output_height": 640,
+    "border": "replicate",
+    "operations": [
+      {
+        "operation": "resize",
+        "parameters": {
+          "width": 640,
+          "height": 640,
+          "interpolation": "bilinear"
+        }
+      }
+    ],
+    "duration_ms": 103.758
+  },
+  "clean_predictions": [
+    {
+      "class_id": 2,
+      "label": "car",
+      "confidence": 0.9104796051979065,
+      "bbox": [
+        26.223217010498047,
+        59.64683151245117,
+        787.1782836914062,
+        301.9835205078125
+      ]
+    }
+  ],
+  "poisoned_predictions": [
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.9696855545043945,
+      "bbox": [
+        17.6846923828125,
+        100.78546142578125,
+        623.3961181640625,
+        522.78271484375
+      ]
+    }
+  ],
+  "filtered_predictions": [
+    {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.9666216969490051,
+      "bbox": [
+        18.55853271484375,
+        100.23345947265625,
+        623.0938720703125,
+        523.4384765625
+      ]
+    }
+  ],
+  "recovery": {
+    "status": "not_recovered",
+    "eligible": true,
+    "recovered": false,
+    "source": {
+      "class_id": 2,
+      "label": "car",
+      "confidence": 0.9104796051979065,
+      "bbox": [
+        26.223217010498047,
+        59.64683151245117,
+        787.1782836914062,
+        301.9835205078125
+      ]
+    },
+    "before": {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.9696855545043945,
+      "bbox": [
+        17.6846923828125,
+        100.78546142578125,
+        623.3961181640625,
+        522.78271484375
+      ]
+    },
+    "after": {
+      "class_id": 7,
+      "label": "truck",
+      "confidence": 0.9666216969490051,
+      "bbox": [
+        18.55853271484375,
+        100.23345947265625,
+        623.0938720703125,
+        523.4384765625
+      ]
+    },
+    "minimum_confidence": 0.25,
+    "minimum_iou": 0.3
+  },
+  "metrics_to_clean": {
+    "psnr": 35.45970210024623,
+    "ssim": 0.9063269426398209
+  },
+  "psnr_infinite": false,
+  "evaluation_sample_count": 1
+}
